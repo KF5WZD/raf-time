@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141709">
 <title>RAF TIME</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RAF TIME">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--bg:#141709;--tile:#1c200f;--line:#3a4022;--fg:#e6ead2;--dim:#9aa27a;--acc:#9bb64f;color-scheme:dark}
 html[data-night="1"]{--bg:#000;--tile:#0a0000;--line:#2a0000;--fg:#d01010;--dim:#6e0808;--acc:#ff2a2a;color-scheme:dark}
@@ -164,6 +171,7 @@ $("night").onclick=function(){night=!night;apply();save()};
 try{var s=JSON.parse(localStorage.getItem("zc2")||"null");if(s&&SW[s.c]){cur=s.c;night=!!s.n}}catch(e){}
 apply();
 })();
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 </script>
 </body>
 </html>
