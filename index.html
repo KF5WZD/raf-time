@@ -3,15 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14180f">
+<meta name="theme-color" content="#141709">
 <title>RAF TIME</title>
 <style>
-:root{--bg:#14180f;--tile:#1d2316;--line:#3a4528;--fg:#e3ead2;--dim:#8d9a74;--acc:#b9d65c;color-scheme:dark}
-[data-p="desert"]{--bg:#221b12;--tile:#2d241a;--line:#54442f;--fg:#f0e4cc;--dim:#a8957a;--acc:#e0b060}
-[data-p="ocean"]{--bg:#0c1822;--tile:#122434;--line:#25435c;--fg:#dcecf7;--dim:#7a9bb3;--acc:#5cc4e8}
-[data-p="slate"]{--bg:#17181c;--tile:#212329;--line:#3b3e47;--fg:#eceef2;--dim:#8c909c;--acc:#c9a0ff}
-[data-p="paper"]{--bg:#e9e6dc;--tile:#f7f5ee;--line:#c9c4b3;--fg:#1d2216;--dim:#6b705f;--acc:#2f6b2f;color-scheme:light}
-[data-p="amber"]{--bg:#0d0a05;--tile:#1a1409;--line:#43330f;--fg:#ffc247;--dim:#a07a22;--acc:#ffb000}
+:root{--bg:#141709;--tile:#1c200f;--line:#3a4022;--fg:#e6ead2;--dim:#9aa27a;--acc:#9bb64f;color-scheme:dark}
 html[data-night="1"]{--bg:#000;--tile:#0a0000;--line:#2a0000;--fg:#d01010;--dim:#6e0808;--acc:#ff2a2a;color-scheme:dark}
 .app{margin:0;font-size:1.1rem;font-weight:700;letter-spacing:.12em;color:var(--acc);text-align:center}
 *{box-sizing:border-box}
@@ -28,10 +23,14 @@ body{min-height:100vh;padding:max(env(safe-area-inset-top,0px),14px) 14px max(en
 #m{font-size:clamp(1.3rem,7.4vw,2rem);line-height:1.25;margin:6px 0;word-spacing:.15em;color:var(--acc);font-weight:700}
 .sub{font-size:.85rem;color:var(--dim)}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.sw{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw{aspect-ratio:1;border-radius:8px;border:2px solid var(--line);cursor:pointer;padding:0;min-height:36px}
 .sw[aria-pressed="true"]{outline:3px solid var(--fg);outline-offset:2px}
-button.n{margin-left:auto;font:inherit;font-size:.95rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
-button.n[aria-pressed="true"]{background:var(--acc);color:var(--bg);font-weight:700}
+.btn{font:inherit;font-size:.95rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn[aria-pressed="true"]{background:var(--acc);color:var(--bg);font-weight:700}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--acc);border:1px solid var(--fg)}
+.caret{font-size:.7rem}
+.panel{display:none;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:8px;margin-top:12px}
+.panel.open{display:grid}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 </head>
@@ -59,10 +58,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   <div id="m" class="num">Waiting for GPS…</div>
   <div class="sub num" id="ll"></div>
 </section>
-<section class="tile bar" aria-label="Appearance">
-  <span class="lbl">Palette</span>
-  <span id="sws" class="bar"></span>
-  <button class="n" id="night" aria-pressed="false">Night mode</button>
+<section class="tile" aria-label="Appearance">
+  <div class="bar">
+    <button class="btn" id="menu" aria-expanded="false" aria-controls="sws"><span class="dot"></span>Colors <span class="caret">&#9662;</span></button>
+    <button class="btn" id="night" aria-pressed="false" style="margin-left:auto">Night mode</button>
+  </div>
+  <div id="sws" class="panel" role="group" aria-label="Color choices"></div>
 </section>
 
 <script>
@@ -131,25 +132,36 @@ function nofix(err){
 if(navigator.geolocation){navigator.geolocation.watchPosition(fix,nofix,{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}
 else{$("m").textContent="GPS unavailable";$("ll").textContent="This browser does not support location."}
 
-/* ---------- Palettes and night mode ---------- */
-var PAL=[["olive","Olive","#b9d65c"],["desert","Desert","#e0b060"],["ocean","Ocean","#5cc4e8"],["slate","Slate","#c9a0ff"],["amber","Amber","#ffb000"],["paper","Paper","#2f6b2f"]];
-var root=document.documentElement,cur="olive",night=false;
-function save(){try{localStorage.setItem("zc",JSON.stringify({p:cur,n:night}))}catch(e){}}
+/* ---------- Colors and night mode ---------- */
+var SW=[["Olive drab",72,38,52],["Tan",38,35,62],["Khaki",54,40,65],["Sand",40,45,75],["Brick",8,45,48],["Forest",130,32,45],["Navy",215,45,58],["Slate",210,15,60],["Steel",200,25,65],["Silver",0,0,75],["Gray",0,0,55],["White",0,0,95]];
+var HN=["Red","Orange","Yellow","Lime","Green","Spring","Cyan","Azure","Blue","Violet","Magenta","Rose"];
+[["Vivid",85,58],["Muted",40,55],["Pale",70,80]].forEach(function(t){
+  for(var i=0;i<12;i++)SW.push([t[0]+" "+HN[i].toLowerCase(),i*30,t[1],t[2]]);
+});
+var root=document.documentElement,cur=0,night=false,VARS=["--bg","--tile","--line","--fg","--dim","--acc"];
+function save(){try{localStorage.setItem("zc2",JSON.stringify({c:cur,n:night}))}catch(e){}}
 function apply(){
-  if(cur==="olive")root.removeAttribute("data-p");else root.setAttribute("data-p",cur);
+  var c=SW[cur],h=c[1],bs=Math.round(Math.min(32,c[2]*.45+6));
+  var v=["hsl("+h+","+bs+"%,8%)","hsl("+h+","+bs+"%,12%)","hsl("+h+","+Math.round(bs*.8)+"%,23%)","hsl("+h+","+Math.min(30,bs)+"%,90%)","hsl("+h+","+Math.round(bs*.6)+"%,62%)","hsl("+h+","+c[2]+"%,"+c[3]+"%)"];
+  VARS.forEach(function(k,i){if(night)root.style.removeProperty(k);else root.style.setProperty(k,v[i])});
   root.setAttribute("data-night",night?"1":"0");
   $("night").setAttribute("aria-pressed",night);
   var bg=getComputedStyle(root).getPropertyValue("--bg").trim();
   document.querySelector('meta[name="theme-color"]').setAttribute("content",bg);
-  Array.prototype.forEach.call($("sws").children,function(b){b.setAttribute("aria-pressed",b.dataset.k===cur)});
+  Array.prototype.forEach.call($("sws").children,function(b,i){b.setAttribute("aria-pressed",i===cur)});
 }
-PAL.forEach(function(x){
-  var b=document.createElement("button");b.className="sw";b.dataset.k=x[0];b.style.background=x[2];
-  b.setAttribute("aria-label",x[1]+" palette");
-  b.onclick=function(){cur=x[0];apply();save()};$("sws").appendChild(b);
+SW.forEach(function(x,i){
+  var b=document.createElement("button");b.className="sw";
+  b.style.background="hsl("+x[1]+","+x[2]+"%,"+x[3]+"%)";
+  b.setAttribute("aria-label",x[0]);b.title=x[0];
+  b.onclick=function(){cur=i;apply();save()};$("sws").appendChild(b);
 });
+function menu(open){$("sws").classList.toggle("open",open);$("menu").setAttribute("aria-expanded",open)}
+$("menu").onclick=function(e){e.stopPropagation();menu(!$("sws").classList.contains("open"))};
+document.addEventListener("click",function(e){if(!e.target.closest('[aria-label="Appearance"]'))menu(false)});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")menu(false)});
 $("night").onclick=function(){night=!night;apply();save()};
-try{var s=JSON.parse(localStorage.getItem("zc")||"null");if(s){cur=s.p||cur;night=!!s.n}}catch(e){}
+try{var s=JSON.parse(localStorage.getItem("zc2")||"null");if(s&&SW[s.c]){cur=s.c;night=!!s.n}}catch(e){}
 apply();
 })();
 </script>
