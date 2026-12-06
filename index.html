@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14180f">
+<title>RAF TIME</title>
+<style>
+:root{--bg:#14180f;--tile:#1d2316;--line:#3a4528;--fg:#e3ead2;--dim:#8d9a74;--acc:#b9d65c;color-scheme:dark}
+[data-p="desert"]{--bg:#221b12;--tile:#2d241a;--line:#54442f;--fg:#f0e4cc;--dim:#a8957a;--acc:#e0b060}
+[data-p="ocean"]{--bg:#0c1822;--tile:#122434;--line:#25435c;--fg:#dcecf7;--dim:#7a9bb3;--acc:#5cc4e8}
+[data-p="slate"]{--bg:#17181c;--tile:#212329;--line:#3b3e47;--fg:#eceef2;--dim:#8c909c;--acc:#c9a0ff}
+[data-p="paper"]{--bg:#e9e6dc;--tile:#f7f5ee;--line:#c9c4b3;--fg:#1d2216;--dim:#6b705f;--acc:#2f6b2f;color-scheme:light}
+[data-p="amber"]{--bg:#0d0a05;--tile:#1a1409;--line:#43330f;--fg:#ffc247;--dim:#a07a22;--acc:#ffb000}
+html[data-night="1"]{--bg:#000;--tile:#0a0000;--line:#2a0000;--fg:#d01010;--dim:#6e0808;--acc:#ff2a2a;color-scheme:dark}
+.app{margin:0;font-size:1.1rem;font-weight:700;letter-spacing:.12em;color:var(--acc);text-align:center}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;padding:max(env(safe-area-inset-top,0px),14px) 14px max(env(safe-area-inset-bottom,0px),14px);display:flex;flex-direction:column;gap:12px;max-width:560px;margin:0 auto}
+.tile{background:var(--tile);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.lbl{font-size:.8rem;color:var(--dim);letter-spacing:.03em}
+.num{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+#z{font-size:clamp(2.6rem,15vw,4.6rem);font-weight:700;color:var(--acc);line-height:1.05;margin:4px 0}
+#l{font-size:clamp(1.8rem,10vw,2.8rem);line-height:1.1;margin:4px 0}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+#j{font-size:clamp(1.8rem,10vw,2.6rem);color:var(--acc);font-weight:700;margin:4px 0 0}
+#g{font-size:1.15rem;margin:2px 0}
+#m{font-size:clamp(1.3rem,7.4vw,2rem);line-height:1.25;margin:6px 0;word-spacing:.15em;color:var(--acc);font-weight:700}
+.sub{font-size:.85rem;color:var(--dim)}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sw{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{outline:3px solid var(--fg);outline-offset:2px}
+button.n{margin-left:auto;font:inherit;font-size:.95rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+button.n[aria-pressed="true"]{background:var(--acc);color:var(--bg);font-weight:700}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<h1 class="app">RAF TIME</h1>
+<section class="tile" aria-label="Zulu time">
+  <div class="row"><span class="lbl">Zulu (UTC)</span><span class="lbl num" id="dtg"></span></div>
+  <div id="z" class="num">--:--:--Z</div>
+</section>
+<section class="tile" aria-label="Local time">
+  <div class="row"><span class="lbl">Local time</span><span class="lbl" id="tz"></span></div>
+  <div id="l" class="num">--:--:--</div>
+  <div class="sub" id="ld"></div>
+</section>
+<section class="tile" aria-label="Julian and Gregorian date">
+  <div class="lbl">Julian date (last 2 digits)</div>
+  <div id="j" class="num">--</div>
+  <div id="jf" class="sub num"></div>
+  <div class="lbl" style="margin-top:8px">Gregorian date (UTC)</div>
+  <div id="g"></div>
+  <div class="sub num" id="jd"></div>
+</section>
+<section class="tile" aria-label="Location in MGRS">
+  <div class="row"><span class="lbl">Location (MGRS, WGS84)</span><span class="lbl" id="acc"></span></div>
+  <div id="m" class="num">Waiting for GPS…</div>
+  <div class="sub num" id="ll"></div>
+</section>
+<section class="tile bar" aria-label="Appearance">
+  <span class="lbl">Palette</span>
+  <span id="sws" class="bar"></span>
+  <button class="n" id="night" aria-pressed="false">Night mode</button>
+</section>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},p2=function(n){return String(n).padStart(2,"0")};
+var MON=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+var DAY=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+var FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+/* ---------- Time and dates ---------- */
+function tick(){
+  var d=new Date(),Y=d.getUTCFullYear(),M=d.getUTCMonth(),D=d.getUTCDate();
+  var hh=p2(d.getUTCHours()),mm=p2(d.getUTCMinutes()),ss=p2(d.getUTCSeconds());
+  $("z").textContent=hh+":"+mm+":"+ss+"Z";
+  $("dtg").textContent=p2(D)+hh+mm+"Z "+MON[M]+" "+String(Y).slice(2);
+  $("l").textContent=p2(d.getHours())+":"+p2(d.getMinutes())+":"+p2(d.getSeconds());
+  var tz="";try{tz=new Intl.DateTimeFormat(undefined,{timeZoneName:"short"}).formatToParts(d).filter(function(x){return x.type==="timeZoneName"})[0].value}catch(e){}
+  $("tz").textContent=tz;
+  $("ld").textContent=DAY[d.getDay()]+", "+d.getDate()+" "+FULL[d.getMonth()]+" "+d.getFullYear();
+  var doy=Math.round((Date.UTC(Y,M,D)-Date.UTC(Y,0,1))/864e5)+1;
+  var jf=String(Y).slice(2)+String(doy).padStart(3,"0");
+  $("j").textContent=jf.slice(-2);
+  $("jf").textContent="("+jf+")";
+  $("g").textContent=DAY[d.getUTCDay()]+", "+D+" "+FULL[M]+" "+Y;
+  $("jd").textContent="Astronomical JD "+(d.getTime()/864e5+2440587.5).toFixed(5);
+}
+tick();
+(function loop(){tick();setTimeout(loop,1000-(Date.now()%1000)+5)})();
+
+/* ---------- MGRS ---------- */
+function toMGRS(lat,lon){
+  if(lat<-80||lat>84)return "Outside UTM range (80°S–84°N)";
+  var zone=Math.floor((lon+180)/6)+1;
+  if(lon>=180)zone=60;
+  var band="CDEFGHJKLMNPQRSTUVWXX".charAt(Math.max(0,Math.min(20,Math.floor((lat+80)/8))));
+  if(band==="V"&&zone===31&&lon>=3)zone=32;
+  if(band==="X"){if(lon>=0&&lon<9)zone=31;else if(lon>=9&&lon<21)zone=33;else if(lon>=21&&lon<33)zone=35;else if(lon>=33&&lon<42)zone=37}
+  var cm=((zone-1)*6-180+3)*Math.PI/180,r=Math.PI/180;
+  var f=1/298.257223563,a=6378137,k0=0.9996,n=f/(2-f),n2=n*n,n3=n2*n,n4=n3*n;
+  var A=a/(1+n)*(1+n2/4+n4/64);
+  var al=[n/2-2*n2/3+5*n3/16,13*n2/48-3*n3/5,61*n3/240];
+  var phi=lat*r,lam=lon*r-cm,s=Math.sin(phi);
+  var q=2*Math.sqrt(n)/(1+n),sh=function(x){return(Math.exp(x)-Math.exp(-x))/2},ch=function(x){return(Math.exp(x)+Math.exp(-x))/2};
+  var at=function(x){return .5*Math.log((1+x)/(1-x))};
+  var t=sh(at(s)-q*at(q*s));
+  var xi0=Math.atan2(t,Math.cos(lam)),eta0=Math.asinh?Math.asinh(Math.sin(lam)/Math.sqrt(1+t*t)):Math.log(Math.sin(lam)/Math.sqrt(1+t*t)+Math.sqrt(1+Math.pow(Math.sin(lam)/Math.sqrt(1+t*t),2)));
+  var xi=xi0,eta=eta0;
+  for(var j=1;j<=3;j++){xi+=al[j-1]*Math.sin(2*j*xi0)*ch(2*j*eta0);eta+=al[j-1]*Math.cos(2*j*xi0)*sh(2*j*eta0)}
+  var E=500000+k0*A*eta,N=k0*A*xi;if(N<0)N+=1e7;
+  var cols=["ABCDEFGH","JKLMNPQR","STUVWXYZ"][(zone-1)%3];
+  var col=cols.charAt(Math.floor(E/1e5)-1);
+  var row="ABCDEFGHJKLMNPQRSTUV".charAt((Math.floor(N/1e5)+(zone%2===0?5:0))%20);
+  var e=Math.floor(E%1e5),nn=Math.floor(N%1e5);
+  return zone+band+" "+col+row+" "+String(e).padStart(5,"0")+" "+String(nn).padStart(5,"0");
+}
+function fix(pos){
+  var c=pos.coords;
+  $("m").textContent=toMGRS(c.latitude,c.longitude);
+  $("ll").textContent=c.latitude.toFixed(5)+", "+c.longitude.toFixed(5);
+  $("acc").textContent="±"+Math.round(c.accuracy)+" m";
+}
+function nofix(err){
+  $("m").textContent="No GPS fix";
+  $("ll").textContent=err&&err.code===1?"Location permission denied. Allow location for this page in browser settings.":"Go outdoors or wait for the GPS to lock. Location needs no data connection.";
+}
+if(navigator.geolocation){navigator.geolocation.watchPosition(fix,nofix,{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}
+else{$("m").textContent="GPS unavailable";$("ll").textContent="This browser does not support location."}
+
+/* ---------- Palettes and night mode ---------- */
+var PAL=[["olive","Olive","#b9d65c"],["desert","Desert","#e0b060"],["ocean","Ocean","#5cc4e8"],["slate","Slate","#c9a0ff"],["amber","Amber","#ffb000"],["paper","Paper","#2f6b2f"]];
+var root=document.documentElement,cur="olive",night=false;
+function save(){try{localStorage.setItem("zc",JSON.stringify({p:cur,n:night}))}catch(e){}}
+function apply(){
+  if(cur==="olive")root.removeAttribute("data-p");else root.setAttribute("data-p",cur);
+  root.setAttribute("data-night",night?"1":"0");
+  $("night").setAttribute("aria-pressed",night);
+  var bg=getComputedStyle(root).getPropertyValue("--bg").trim();
+  document.querySelector('meta[name="theme-color"]').setAttribute("content",bg);
+  Array.prototype.forEach.call($("sws").children,function(b){b.setAttribute("aria-pressed",b.dataset.k===cur)});
+}
+PAL.forEach(function(x){
+  var b=document.createElement("button");b.className="sw";b.dataset.k=x[0];b.style.background=x[2];
+  b.setAttribute("aria-label",x[1]+" palette");
+  b.onclick=function(){cur=x[0];apply();save()};$("sws").appendChild(b);
+});
+$("night").onclick=function(){night=!night;apply();save()};
+try{var s=JSON.parse(localStorage.getItem("zc")||"null");if(s){cur=s.p||cur;night=!!s.n}}catch(e){}
+apply();
+})();
+</script>
+</body>
+</html>
