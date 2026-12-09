@@ -27,7 +27,7 @@ body{min-height:100vh;padding:max(env(safe-area-inset-top,0px),14px) 14px max(en
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 #j{font-size:clamp(1.8rem,10vw,2.6rem);color:var(--acc);font-weight:700;margin:4px 0 0}
 #g{font-size:1.15rem;margin:2px 0}
-#m{font-size:clamp(1.3rem,7.4vw,2rem);line-height:1.25;margin:6px 0;word-spacing:.15em;color:var(--acc);font-weight:700}
+#m{font-size:clamp(1.3rem,7.4vw,2rem);line-height:1.3;margin:6px 0;word-spacing:.15em;white-space:pre-line;overflow-wrap:anywhere;color:var(--acc);font-weight:700}
 .sub{font-size:.85rem;color:var(--dim)}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .sw{aspect-ratio:1;border-radius:8px;border:2px solid var(--line);cursor:pointer;padding:0;min-height:36px}
@@ -60,11 +60,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   <div id="g"></div>
   <div class="sub num" id="jd"></div>
 </section>
-<section class="tile" aria-label="Location in MGRS">
-  <div class="row"><span class="lbl">Location (MGRS, WGS84)</span><span class="lbl" id="acc"></span></div>
+<section class="tile" id="loc" role="button" tabindex="0" aria-label="Location. Tap to change format" style="cursor:pointer;user-select:none;-webkit-user-select:none">
+  <div class="row"><span class="lbl" id="mlbl">Location</span><span class="lbl" id="acc"></span></div>
   <div id="m" class="num">Waiting for GPS…</div>
   <div class="sub num" id="ll"></div>
 </section>
+
 <section class="tile" aria-label="Appearance">
   <div class="bar">
     <button class="btn" id="menu" aria-expanded="false" aria-controls="sws"><span class="dot"></span>Colors <span class="caret">&#9662;</span></button>
@@ -100,9 +101,9 @@ function tick(){
 tick();
 (function loop(){tick();setTimeout(loop,1000-(Date.now()%1000)+5)})();
 
-/* ---------- MGRS ---------- */
-function toMGRS(lat,lon){
-  if(lat<-80||lat>84)return "Outside UTM range (80°S–84°N)";
+/* ---------- Location formats ---------- */
+function utm(lat,lon){
+  if(lat<-80||lat>84)return null;
   var zone=Math.floor((lon+180)/6)+1;
   if(lon>=180)zone=60;
   var band="CDEFGHJKLMNPQRSTUVWXX".charAt(Math.max(0,Math.min(20,Math.floor((lat+80)/8))));
@@ -116,28 +117,91 @@ function toMGRS(lat,lon){
   var q=2*Math.sqrt(n)/(1+n),sh=function(x){return(Math.exp(x)-Math.exp(-x))/2},ch=function(x){return(Math.exp(x)+Math.exp(-x))/2};
   var at=function(x){return .5*Math.log((1+x)/(1-x))};
   var t=sh(at(s)-q*at(q*s));
-  var xi0=Math.atan2(t,Math.cos(lam)),eta0=Math.asinh?Math.asinh(Math.sin(lam)/Math.sqrt(1+t*t)):Math.log(Math.sin(lam)/Math.sqrt(1+t*t)+Math.sqrt(1+Math.pow(Math.sin(lam)/Math.sqrt(1+t*t),2)));
+  var u=Math.sin(lam)/Math.sqrt(1+t*t);
+  var xi0=Math.atan2(t,Math.cos(lam)),eta0=Math.log(u+Math.sqrt(1+u*u));
   var xi=xi0,eta=eta0;
   for(var j=1;j<=3;j++){xi+=al[j-1]*Math.sin(2*j*xi0)*ch(2*j*eta0);eta+=al[j-1]*Math.cos(2*j*xi0)*sh(2*j*eta0)}
   var E=500000+k0*A*eta,N=k0*A*xi;if(N<0)N+=1e7;
-  var cols=["ABCDEFGH","JKLMNPQR","STUVWXYZ"][(zone-1)%3];
-  var col=cols.charAt(Math.floor(E/1e5)-1);
-  var row="ABCDEFGHJKLMNPQRSTUV".charAt((Math.floor(N/1e5)+(zone%2===0?5:0))%20);
-  var e=Math.floor(E%1e5),nn=Math.floor(N%1e5);
-  return zone+band+" "+col+row+" "+String(e).padStart(5,"0")+" "+String(nn).padStart(5,"0");
+  return{zone:zone,band:band,E:E,N:N};
 }
-function fix(pos){
-  var c=pos.coords;
-  $("m").textContent=toMGRS(c.latitude,c.longitude);
-  $("ll").textContent=c.latitude.toFixed(5)+", "+c.longitude.toFixed(5);
-  $("acc").textContent="±"+Math.round(c.accuracy)+" m";
+var OOR="Outside UTM range (80°S–84°N)";
+function mgrs(lat,lon){
+  var u=utm(lat,lon);if(!u)return[OOR];
+  var cols=["ABCDEFGH","JKLMNPQR","STUVWXYZ"][(u.zone-1)%3];
+  var col=cols.charAt(Math.floor(u.E/1e5)-1);
+  var row="ABCDEFGHJKLMNPQRSTUV".charAt((Math.floor(u.N/1e5)+(u.zone%2===0?5:0))%20);
+  var e=Math.floor(u.E%1e5),nn=Math.floor(u.N%1e5);
+  return[u.zone+u.band+" "+col+row+" "+String(e).padStart(5,"0")+" "+String(nn).padStart(5,"0")];
 }
+function utmStr(lat,lon){
+  var u=utm(lat,lon);if(!u)return[OOR];
+  return[u.zone+u.band+"\n"+Math.round(u.E)+" mE\n"+Math.round(u.N)+" mN"];
+}
+function hemi(v,pos,neg){return v<0?neg:pos}
+function dms(lat,lon){
+  function one(v,pos,neg,w){
+    var t=Math.round(Math.abs(v)*360000),d=Math.floor(t/360000),m=Math.floor((t%360000)/6000),sec=(t%6000)/100;
+    return String(d).padStart(w,"0")+"°"+p2(m)+"′"+(sec<10?"0":"")+sec.toFixed(2)+"″ "+hemi(v,pos,neg);
+  }
+  return[one(lat,"N","S",2)+"\n"+one(lon,"E","W",3)];
+}
+function ddm(lat,lon){
+  function one(v,pos,neg,w){
+    var t=Math.round(Math.abs(v)*60000),d=Math.floor(t/60000),m=(t%60000)/1000;
+    return String(d).padStart(w,"0")+"° "+(m<10?"0":"")+m.toFixed(3)+"′ "+hemi(v,pos,neg);
+  }
+  return[one(lat,"N","S",2)+"\n"+one(lon,"E","W",3)];
+}
+function dd(lat,lon){
+  return[Math.abs(lat).toFixed(6)+"° "+hemi(lat,"N","S")+"\n"+Math.abs(lon).toFixed(6)+"° "+hemi(lon,"E","W"),"Signed: "+lat.toFixed(6)+", "+lon.toFixed(6)];
+}
+function maiden(lat,lon){
+  var x=lon+180,y=lat+90,A="ABCDEFGHIJKLMNOPQRSTUVWX";
+  var f1=Math.floor(x/20),f2=Math.floor(y/10);x-=f1*20;y-=f2*10;
+  var s1=Math.floor(x/2),s2=Math.floor(y);x-=s1*2;y-=s2;
+  var u1=Math.floor(x/(2/24)),u2=Math.floor(y/(1/24));x-=u1*(2/24);y-=u2*(1/24);
+  var e1=Math.floor(x/(2/240)),e2=Math.floor(y/(1/240));
+  var six=A.charAt(f1)+A.charAt(f2)+s1+s2+A.charAt(u1).toLowerCase()+A.charAt(u2).toLowerCase();
+  return[six,"Extended: "+six+Math.min(9,e1)+Math.min(9,e2)];
+}
+function pluscode(lat,lon){
+  var AL="23456789CFGHJMPQRVWX",la=Math.min(Math.max(lat,-90),89.999999),lo=((lon+540)%360)-180;
+  var a=Math.floor((la+90)*8000+1e-6),b=Math.floor((lo+180)*8000+1e-6),c="";
+  for(var i=0;i<5;i++){c=AL.charAt(a%20)+AL.charAt(b%20)+c;a=Math.floor(a/20);b=Math.floor(b/20)}
+  return[c.slice(0,8)+"+"+c.slice(8)];
+}
+function geohash(lat,lon){
+  var B="0123456789bcdefghjkmnpqrstuvwxyz",la=[-90,90],lo=[-180,180],h="",bit=0,ch=0,even=true;
+  while(h.length<9){
+    var r=even?lo:la,v=even?lon:lat,mid=(r[0]+r[1])/2;
+    if(v>=mid){ch=ch*2+1;r[0]=mid}else{ch=ch*2;r[1]=mid}
+    even=!even;if(++bit===5){h+=B.charAt(ch);bit=0;ch=0}
+  }
+  return[h];
+}
+var FM=[["MGRS",mgrs],["Lat/Long DMS",dms],["Lat/Long Deg + Dec Min",ddm],["Lat/Long Decimal Deg",dd],["Maidenhead Grid",maiden],["UTM",utmStr],["Plus Code",pluscode],["Geohash",geohash]];
+var fmt=0,pos=null,status="Waiting for GPS…",detail="";
+function render(){
+  var F=FM[fmt],hint="Tap to change format ("+(fmt+1)+"/"+FM.length+")";
+  $("mlbl").textContent="Location · "+F[0];
+  if(!pos){$("m").textContent=status;$("ll").textContent=detail?detail+" · "+hint:hint;return}
+  var r=F[1](pos.latitude,pos.longitude);
+  $("m").textContent=r[0];
+  $("ll").textContent=(r[1]?r[1]+" · ":"")+hint;
+  $("acc").textContent="±"+Math.round(pos.accuracy)+" m";
+}
+function nextFmt(){fmt=(fmt+1)%FM.length;render();save()}
+$("loc").onclick=nextFmt;
+$("loc").onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();nextFmt()}};
+function fix(p){pos=p.coords;render()}
 function nofix(err){
-  $("m").textContent="No GPS fix";
-  $("ll").textContent=err&&err.code===1?"Location permission denied. Allow location for this page in browser settings.":"Go outdoors or wait for the GPS to lock. Location needs no data connection.";
+  if(pos)return;
+  status="No GPS fix";
+  detail=err&&err.code===1?"Location permission denied. Allow location for this page in browser settings.":"Go outdoors or wait for the GPS to lock";
+  render();
 }
 if(navigator.geolocation){navigator.geolocation.watchPosition(fix,nofix,{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}
-else{$("m").textContent="GPS unavailable";$("ll").textContent="This browser does not support location."}
+else{status="GPS unavailable";detail="This browser does not support location.";render()}
 
 /* ---------- Colors and night mode ---------- */
 var SW=[["Olive drab",72,38,52],["Tan",38,35,62],["Khaki",54,40,65],["Sand",40,45,75],["Brick",8,45,48],["Forest",130,32,45],["Navy",215,45,58],["Slate",210,15,60],["Steel",200,25,65],["Silver",0,0,75],["Gray",0,0,55],["White",0,0,95]];
@@ -146,7 +210,7 @@ var HN=["Red","Orange","Yellow","Lime","Green","Spring","Cyan","Azure","Blue","V
   for(var i=0;i<12;i++)SW.push([t[0]+" "+HN[i].toLowerCase(),i*30,t[1],t[2]]);
 });
 var root=document.documentElement,cur=0,night=false,VARS=["--bg","--tile","--line","--fg","--dim","--acc"];
-function save(){try{localStorage.setItem("zc2",JSON.stringify({c:cur,n:night}))}catch(e){}}
+function save(){try{localStorage.setItem("zc2",JSON.stringify({c:cur,n:night,f:fmt}))}catch(e){}}
 function apply(){
   var c=SW[cur],h=c[1],bs=Math.round(Math.min(32,c[2]*.45+6));
   var v=["hsl("+h+","+bs+"%,8%)","hsl("+h+","+bs+"%,12%)","hsl("+h+","+Math.round(bs*.8)+"%,23%)","hsl("+h+","+Math.min(30,bs)+"%,90%)","hsl("+h+","+Math.round(bs*.6)+"%,62%)","hsl("+h+","+c[2]+"%,"+c[3]+"%)"];
@@ -168,8 +232,8 @@ $("menu").onclick=function(e){e.stopPropagation();menu(!$("sws").classList.conta
 document.addEventListener("click",function(e){if(!e.target.closest('[aria-label="Appearance"]'))menu(false)});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")menu(false)});
 $("night").onclick=function(){night=!night;apply();save()};
-try{var s=JSON.parse(localStorage.getItem("zc2")||"null");if(s&&SW[s.c]){cur=s.c;night=!!s.n}}catch(e){}
-apply();
+try{var s=JSON.parse(localStorage.getItem("zc2")||"null");if(s&&SW[s.c]){cur=s.c;night=!!s.n}if(s&&FM[s.f])fmt=s.f;}catch(e){}
+apply();render();
 })();
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 </script>
