@@ -15,6 +15,7 @@
 <style>
 :root{--bg:#141709;--tile:#1c200f;--line:#3a4022;--fg:#e6ead2;--dim:#9aa27a;--acc:#9bb64f;color-scheme:dark}
 html[data-night="1"]{--bg:#000;--tile:#0a0000;--line:#2a0000;--fg:#d01010;--dim:#6e0808;--acc:#ff2a2a;color-scheme:dark}
+.ver{font-size:.75rem;font-weight:400;letter-spacing:.04em;color:var(--dim);margin-left:6px}
 .app{margin:0;font-size:1.1rem;font-weight:700;letter-spacing:.12em;color:var(--acc);text-align:center}
 #upd{display:none;position:fixed;left:12px;right:12px;bottom:max(env(safe-area-inset-bottom,0px),12px);z-index:20;max-width:536px;margin:0 auto;background:var(--tile);border:2px solid var(--acc);border-radius:14px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #upd.show{display:block}
@@ -46,7 +47,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 </head>
 <body>
-<h1 class="app">RAF TIME</h1>
+<h1 class="app">RAF TIME <span id="ver" class="ver"></span></h1>
 <section class="tile" aria-label="Zulu time">
   <div class="row"><span class="lbl">Zulu (UTC)</span><span class="lbl num" id="dtg"></span></div>
   <div id="z" class="num">--:--:--Z</div>
@@ -246,15 +247,18 @@ try{var s=JSON.parse(localStorage.getItem("zc2")||"null");if(s&&SW[s.c]){cur=s.c
 apply();render();
 })();
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
-  var waitingSW=null,reloading=false;
+  var waitingSW=null,reloading=false,hadCtl=!!navigator.serviceWorker.controller;
+  var askVer=function(){var c=navigator.serviceWorker.controller;if(c)c.postMessage("GET_VERSION")};
+  navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.version)document.getElementById("ver").textContent=e.data.version});
   var showUpd=function(w){waitingSW=w;document.getElementById("upd").classList.add("show")};
   document.getElementById("updlater").onclick=function(){document.getElementById("upd").classList.remove("show")};
   document.getElementById("updgo").onclick=function(){
     if(waitingSW){waitingSW.postMessage("SKIP_WAITING");setTimeout(function(){location.reload()},3000)}else location.reload();
   };
-  navigator.serviceWorker.addEventListener("controllerchange",function(){if(reloading)return;reloading=true;location.reload()});
+  navigator.serviceWorker.addEventListener("controllerchange",function(){if(!hadCtl){hadCtl=true;askVer();return}if(reloading)return;reloading=true;location.reload()});
   window.addEventListener("load",function(){
     navigator.serviceWorker.register("sw.js").then(function(r){
+      askVer();
       if(r.waiting&&navigator.serviceWorker.controller)showUpd(r.waiting);
       r.addEventListener("updatefound",function(){
         var w=r.installing;if(!w)return;

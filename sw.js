@@ -1,6 +1,6 @@
 // IMPORTANT: change this version number every time you update the app files on GitHub.
 // The browser only notices a new version of the app when this file changes.
-var CACHE = "raf-time-v4";
+var CACHE = "raf-time-v5";
 var FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", function (e) {
@@ -18,6 +18,7 @@ self.addEventListener("install", function (e) {
 
 self.addEventListener("message", function (e) {
   if (e.data === "SKIP_WAITING") self.skipWaiting();
+  if (e.data === "GET_VERSION" && e.source) e.source.postMessage({ version: CACHE.replace("raf-time-", "") });
 });
 
 self.addEventListener("activate", function (e) {
