@@ -149,6 +149,12 @@ html[data-night="1"] .leaflet-control-attribution,html[data-night="1"] .leaflet-
       <button class="btn" data-src="pin">Dropped pin</button>
       <button class="btn" data-src="gps">My GPS</button>
     </div>
+    <label class="lbl" for="dst" style="display:block;margin-top:12px">Other station location</label>
+    <div class="inl" style="margin-top:6px">
+      <input id="dst" class="num" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. 30U XC 43802 07486" style="font:inherit;font-size:1rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 8px;flex:1;min-width:0">
+      <button class="btn" id="dstgo" aria-pressed="true" style="padding:7px 12px">Check link</button>
+    </div>
+    <div class="sub" id="dstmsg" role="status" aria-live="polite" style="margin-top:6px">MGRS, UTM, or lat/long (decimal, DMS, or degrees and decimal minutes).</div>
     <div class="lbl" style="margin-top:12px">Tapping the map</div>
     <div class="seg" role="group" aria-label="Tap action">
       <button class="btn" data-tap="pin">Moves the pin</button>
@@ -279,7 +285,7 @@ function utm(lat,lon){
   var at=function(x){return .5*Math.log((1+x)/(1-x))};
   var t=sh(at(s)-q*at(q*s));
   var u=Math.sin(lam)/Math.sqrt(1+t*t);
-  var xi0=Math.atan2(t,Math.cos(lam)),eta0=Math.log(u+Math.sqrt(1+u*u));
+  var xi0=Math.atan2(t,Math.cos(lam)),eta0=at(u);
   var xi=xi0,eta=eta0;
   for(var j=1;j<=3;j++){xi+=al[j-1]*Math.sin(2*j*xi0)*ch(2*j*eta0);eta+=al[j-1]*Math.cos(2*j*xi0)*sh(2*j*eta0)}
   var E=500000+k0*A*eta,N=k0*A*xi;if(N<0)N+=1e7;
@@ -399,7 +405,7 @@ $("night").onclick=function(){night=!night;apply();save()};
    MAP TAB
    ===================================================================== */
 var MK="rafmap",FT=0.3048;
-var ms={tab:"time",base:"topo",view:null,pin:null,src:"pin",tap:"pin",f:50,p:5,h:2,hu:"m",r:15,env:0,rh:2,p2:"",g:0,rg:0,s:-110,l:1,op:0.55};
+var ms={tab:"time",base:"topo",view:null,pin:null,src:"pin",tap:"pin",f:50,p:5,h:2,hu:"m",r:15,env:0,rh:2,p2:"",g:0,rg:0,s:-110,l:1,op:0.55,dst:""};
 try{var ls=JSON.parse(localStorage.getItem(MK)||"null");if(ls)for(var k in ls)if(k in ms)ms[k]=ls[k]}catch(e){}
 function msave(){try{localStorage.setItem(MK,JSON.stringify(ms))}catch(e){}}
 var map=null,bases={},pinM=null,gpsM=null,gpsA=null,covL=null,cov=null,chkM=null,chkL=null,lastLink=null,runId=0;
@@ -501,7 +507,7 @@ var F_IDS={rf:"f",rp:"p",rr:"r",renv:"env",rp2:"p2",rg:"g",rrg:"rg",rs:"s",rl:"l
 function hDisp(m){var v=ms.hu==="ft"?m/FT:m;return Math.round(v*10)/10}
 function fillForm(){
   for(var id in F_IDS)$(id).value=ms[F_IDS[id]];
-  $("rh").value=hDisp(ms.h);$("rrh").value=hDisp(ms.rh);$("rhu").value=ms.hu;
+  $("dst").value=ms.dst||"";$("rh").value=hDisp(ms.h);$("rrh").value=hDisp(ms.rh);$("rhu").value=ms.hu;
   Array.prototype.forEach.call(document.querySelectorAll(".hu"),function(e){e.textContent=ms.hu});
   syncPreset();$("rop").value=ms.op;
 }
@@ -660,6 +666,70 @@ function paint(){
   else covL=L.imageOverlay(url,bnd,{opacity:ms.op,interactive:false,pane:"cov"}).addTo(map);
   if(pinM)pinM.setZIndexOffset(1000);
 }
+
+/* ---- Coordinate entry for the other station ---- */
+function utmInv(zone,south,E,N){
+  var f=1/298.257223563,a=6378137,k0=0.9996,n=f/(2-f),n2=n*n,n3=n2*n,A=a/(1+n)*(1+n2/4+n2*n2/64);
+  var be=[n/2-2*n2/3+37*n3/96,n2/48+n3/15,17*n3/480],de=[2*n-2*n2/3-2*n3,7*n2/3-8*n3/5,56*n3/15];
+  var xi=(N-(south?1e7:0))/(k0*A),eta=(E-500000)/(k0*A),x=xi,e=eta;
+  for(var j=1;j<=3;j++){x-=be[j-1]*Math.sin(2*j*xi)*Math.cosh(2*j*eta);e-=be[j-1]*Math.cos(2*j*xi)*Math.sinh(2*j*eta)}
+  var chi=Math.asin(Math.sin(x)/Math.cosh(e)),phi=chi;
+  for(j=1;j<=3;j++)phi+=de[j-1]*Math.sin(2*j*chi);
+  var lam=((zone-1)*6-180+3)*D2R+Math.atan2(Math.sinh(e),Math.cos(x));
+  return[phi/D2R,((lam/D2R+540)%360)-180];
+}
+var BANDS="CDEFGHJKLMNPQRSTUVWX";
+function parseMGRS(t){
+  var m=t.replace(/\s+/g,"").match(/^(\d{1,2})([C-HJ-NP-X])([A-HJ-NP-Z])([A-HJ-NP-V])(\d{2,10})$/);
+  if(!m||m[5].length%2)return null;
+  var zone=+m[1],band=m[2],bi=BANDS.indexOf(band);if(zone<1||zone>60||bi<0)return null;
+  var dg=m[5].length/2,sc=Math.pow(10,5-dg),e=+m[5].slice(0,dg)*sc+sc/2,nn=+m[5].slice(dg)*sc+sc/2;
+  var ci=["ABCDEFGH","JKLMNPQR","STUVWXYZ"][(zone-1)%3].indexOf(m[3]);if(ci<0)return null;
+  var ri="ABCDEFGHJKLMNPQRSTUV".indexOf(m[4]);if(ri<0)return null;
+  var E=(ci+1)*1e5+e,N=((ri-(zone%2===0?5:0)+20)%20)*1e5+nn,south=bi<10;
+  var lo=utm(-80+8*bi+(south?0:0.0001),(zone-1)*6-180+3),minN=Math.floor(lo.N/1e5)*1e5;
+  while(N<minN)N+=2e6;
+  return utmInv(zone,south,E,N);
+}
+function parseUTM(t){
+  var m=t.match(/^(\d{1,2})\s*([C-HJ-NP-X])\s+(\d{5,7}(?:\.\d+)?)\s*(?:M?E)?\s+(\d{6,8}(?:\.\d+)?)\s*(?:M?N)?$/);
+  if(!m)return null;var z=+m[1];if(z<1||z>60)return null;
+  return utmInv(z,BANDS.indexOf(m[2])<10,+m[3],+m[4]);
+}
+function parseLL(t){
+  var tk=t.replace(/[°º′″'"’”:,;]/g," ").replace(/([NSEW])/g," $1 ").match(/-?\d+(?:\.\d+)?|[NSEW]/g);
+  if(!tk)return null;
+  var nums=tk.filter(function(x){return!/[NSEW]/.test(x)}),hs=tk.filter(function(x){return/[NSEW]/.test(x)}),G=[];
+  if(hs.length===2){
+    var prefix=/[NSEW]/.test(tk[0]),g=null;
+    tk.forEach(function(x){if(/[NSEW]/.test(x)){if(prefix){g={h:x,v:[]};G.push(g)}else{if(g){g.h=x;g=null}}}else{if(prefix){if(g)g.v.push(x)}else{if(!g){g={v:[]};G.push(g)}g.v.push(x)}}});
+  }else if(!hs.length&&nums.length%2===0&&nums.length<=6){
+    var hlf=nums.length/2;G=[{v:nums.slice(0,hlf)},{v:nums.slice(hlf)}];
+  }else return null;
+  if(G.length!==2)return null;
+  var out={};
+  for(var i=0;i<2;i++){
+    var v=G[i].v,h=G[i].h;if(!v.length||v.length>3)return null;
+    var neg=v[0].charAt(0)==="-",d=Math.abs(+v[0])+(v[1]?+v[1]/60:0)+(v[2]?+v[2]/3600:0);
+    if(v[1]&&+v[1]>=60||v[2]&&+v[2]>=60)return null;
+    if(neg||h==="S"||h==="W")d=-d;
+    var isLat=h?(h==="N"||h==="S"):i===0;
+    if(isLat){if(out.lat!=null)return null;out.lat=d}else{if(out.lon!=null)return null;out.lon=d}
+  }
+  if(out.lat==null||out.lon==null||Math.abs(out.lat)>90||Math.abs(out.lon)>180)return null;
+  return[out.lat,out.lon];
+}
+function parseCoord(t){t=(t||"").trim().toUpperCase();if(!t)return null;return parseMGRS(t)||parseUTM(t)||parseLL(t)}
+function dstGo(){
+  var t=$("dst").value,ll=parseCoord(t);ms.dst=t;msave();
+  if(!ll){$("dstmsg").textContent="Couldn't read that location. Try MGRS like 30U XC 43802 07486, or lat/long like 51.5012, -0.9334.";return}
+  if(!map)initMap();
+  $("dstmsg").textContent="Other station: "+mgrs(ll[0],ll[1])[0]+" ("+ll[0].toFixed(5)+", "+ll[1].toFixed(5)+")";
+  linkCheck(ll);
+  var tx=txLL();if(tx)map.fitBounds([tx,ll],{padding:[40,40],maxZoom:15});else map.setView(ll,13);
+}
+$("dstgo").onclick=dstGo;
+$("dst").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();dstGo()}};
 
 /* ---- Link check ---- */
 $("linkx").onclick=function(){$("linkt").hidden=true;lastLink=null;if(chkM){map.removeLayer(chkM);map.removeLayer(chkL);chkM=chkL=null}};
