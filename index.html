@@ -62,7 +62,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .side{display:flex;flex-direction:column;gap:12px}
 @media (min-width:900px){
   .mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 370px;align-items:start}
-  #map{height:calc(100vh - 150px);min-height:480px;position:sticky;top:14px}
+  #map{height:calc(100vh - 150px);min-height:480px}
+  .mapslot{position:sticky;top:14px}
 }
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .seg .btn{flex:1;justify-content:center;font-size:.9rem;padding:7px 10px}
@@ -192,6 +193,11 @@ html[data-night="1"] .svd0,html[data-night="1"] .legend .k.svd0{fill:#ff3030;bac
 html[data-night="1"] .svd1,html[data-night="1"] .legend .k.svd1{fill:#b01010;background:#b01010}
 html[data-night="1"] .svd2{fill:#700}
 html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;background:#400}
+.stedit{background:var(--bg);border:1px solid var(--acc);border-radius:12px;padding:12px;margin:2px 0 6px}
+.site{font-size:.88rem;line-height:1.5;margin-top:4px}
+.site b{color:var(--acc);font-weight:700;margin-right:4px}
+.stt .sm2{font-size:.76rem;color:var(--dim)}
+.svsite{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 </style>
 </head>
 <body>
@@ -234,6 +240,35 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
    <section class="tile" aria-label="Stations">
     <div class="row" style="align-items:center"><span class="lbl">Stations <span id="stcount"></span></span><button class="btn sm" id="streset">Reset all</button></div>
     <div id="stlist" class="stlist" role="listbox" aria-label="Stations"></div>
+    <div id="edthome">
+   <div id="edt" class="stedit" aria-label="Station settings" hidden>
+    <div class="row" style="align-items:center"><span class="lbl" id="edth">Station</span><span class="bar"><button class="btn sm" id="sdel" type="button">Delete</button><button class="btn sm" id="sclose" type="button" aria-pressed="true">Done</button></span></div>
+    <div class="lbl" style="margin-top:8px">Site</div>
+    <div class="site" id="ssite" aria-live="polite"></div>
+    <div class="lbl" style="margin-top:12px">Station settings</div>
+    <div class="form">
+      <label class="wide">Radio type<select id="spre">
+        <option value="">Custom</option>
+        <option value="hh">Handheld (5 W, 1.5 m)</option>
+        <option value="mp">Manpack, whip (5 W, 2 m)</option>
+        <option value="mm">Manpack, mast antenna (5 W, 10 m)</option>
+        <option value="vh">Vehicle (50 W, 3 m)</option>
+        <option value="bs">Base station (50 W, 12 m mast)</option>
+        <option value="rl">Relay / retrans on mast (20 W, 15 m)</option>
+      </select></label>
+      <label>Name<input id="sn" type="text" maxlength="10" autocomplete="off"></label>
+      <label>Location source<button class="btn" id="sgps" type="button" style="justify-content:center">Follow my GPS</button></label>
+      <label class="wide">Location<span class="inl"><input id="sll" class="num" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn sm" id="sllgo" type="button">Set</button></span></label>
+      <label><span>Antenna height AGL (<span class="hu">m</span>)</span><input id="sh" type="number" inputmode="decimal" min="0.3" step="any"></label>
+      <label>Power (W)<input id="sp" type="number" inputmode="decimal" min="0.01" step="any"></label>
+      <label>Antenna gain (dBi)<input id="sg" type="number" inputmode="decimal" step="any"></label>
+      <label>Cable and connector loss (dB)<input id="sl" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label>Receiver sensitivity (dBm)<input id="ss" type="number" inputmode="decimal" step="any"></label>
+      <label>Frequency (MHz)<input id="sf" type="number" inputmode="decimal" min="20" max="6000" step="any"></label>
+    </div>
+    <p class="sub" style="margin:8px 0 0">Leave frequency blank to use the shared frequency. Stations on different frequencies are shown as unable to talk.</p>
+   </div>
+    </div>
     <div class="inl" style="margin-top:10px">
       <input id="addg" class="txt num" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Grid or lat/long to add" aria-label="Grid or lat/long of a station to add">
       <button class="btn" id="addgo" aria-pressed="true" style="padding:7px 14px">Add</button>
@@ -249,22 +284,12 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
     </div>
    </section>
 
-   <section class="tile" id="edt" aria-label="Selected station">
-    <div class="row"><span class="lbl">Selected station</span><button class="btn sm" id="sdel">Delete</button></div>
-    <div class="form">
-      <label>Name<input id="sn" type="text" maxlength="10" autocomplete="off"></label>
-      <label>Location source<button class="btn" id="sgps" type="button" style="justify-content:center">Follow my GPS</button></label>
-      <label class="wide">Location<span class="inl"><input id="sll" class="num" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn sm" id="sllgo" type="button">Set</button></span></label>
-      <label><span>Antenna height AGL (<span class="hu">m</span>)</span><input id="sh" type="number" inputmode="decimal" min="0.3" step="any"></label>
-      <label>Power (W)<input id="sp" type="number" inputmode="decimal" min="0.01" step="any"></label>
-      <label>Antenna gain (dBi)<input id="sg" type="number" inputmode="decimal" step="any"></label>
-    </div>
-   </section>
+
 
    <section class="tile" aria-label="Radio settings">
-    <div class="lbl">Radio settings (all stations)</div>
+    <div class="lbl">Shared radio settings</div>
     <div class="form">
-      <label>Frequency (MHz)<input id="rf" type="number" inputmode="decimal" min="20" max="6000" step="any"></label>
+      <label>Shared frequency (MHz)<input id="rf" type="number" inputmode="decimal" min="20" max="6000" step="any"></label>
       <label>Band<select id="rfp">
         <option value="">Custom</option>
         <option value="50">VHF-FM 30–88</option>
@@ -286,15 +311,15 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
       <label>Height unit<select id="rhu"><option value="m">metres</option><option value="ft">feet</option></select></label>
     </div>
     <details>
-      <summary>Coverage radio, sensitivity and losses</summary>
+      <summary>Coverage radio (the radio coverage maps are drawn for)</summary>
       <div class="form">
         <label><span>Coverage radio antenna AGL (<span class="hu">m</span>)</span><input id="rxh" type="number" inputmode="decimal" min="0.3" step="any"></label>
         <label>Coverage radio power (W)<input id="rxp" type="number" inputmode="decimal" min="0.01" step="any"></label>
         <label>Coverage radio gain (dBi)<input id="rxg" type="number" inputmode="decimal" step="any"></label>
-        <label>Receiver sensitivity (dBm)<input id="rs" type="number" inputmode="decimal" step="any"></label>
-        <label>Cable and connector loss (dB)<input id="rl" type="number" inputmode="decimal" min="0" step="any"></label>
+        <label>Coverage radio sensitivity (dBm)<input id="rs" type="number" inputmode="decimal" step="any"></label>
+        <label>Coverage radio cable loss (dB)<input id="rl" type="number" inputmode="decimal" min="0" step="any"></label>
       </div>
-      <p class="sub" style="margin:10px 0 0">Coverage areas show where a radio with these settings can talk both ways with each station. Links between stations use each station's own height, power and gain; the weaker direction sets the result.</p>
+      <p class="sub" style="margin:10px 0 0">Coverage areas show where a radio with these settings can talk both ways with each station. Links between stations use each station's own settings (open a station in the list to change them); the weaker direction sets the result.</p>
     </details>
    </section>
 
@@ -602,6 +627,7 @@ var CLR=[[46,204,64],[255,220,0],[255,110,40]],CLRN=[[255,40,40],[190,20,20],[12
 var CNT=[[74,144,217],[46,204,64],[255,220,0],[255,133,27],[255,65,54]],CNTN=[[80,0,0],[130,0,0],[180,10,10],[225,30,30],[255,90,90]];
 var VERD=["Strong","Good","Marginal, may drop out","Not expected to work"];
 function mcls(m){return m>=20?0:m>=10?1:m>=0?2:3}
+function lkCls(r){return r.diffF?3:mcls(r.m)}
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 
 /* ---- Saved state (and upgrade from the single-station version) ---- */
@@ -620,6 +646,7 @@ function loadState(){
   }
   ms.st.forEach(function(st,i){
     var m=/^S(\d+)$/.exec(st.n);if(m)st.n=m[1];
+    if(st.l==null)st.l=1;if(st.s==null)st.s=ms.s;if(st.f===undefined)st.f=null;
     if(st.c==null)st.c=/^\d+$/.test(st.n)?(+st.n-1)%PAL.length:(st.id-1)%PAL.length;
   });
   if(!ms.st.length)ms.nid=1;
@@ -723,11 +750,15 @@ function lossTo(H,X,Z,S,j,P){
 }
 function prep(H,X,n){var Z=new Float64Array(n+1),S=new Float64Array(n+1),s=0;for(var i=0;i<=n;i++){Z[i]=H[i]-X[i]*X[i]/(2*KR);s+=H[i];S[i]=s}return{Z:Z,S:S}}
 /* Link budget between two ends. a, b: {h,p,g}. Two-way, so the lower power sets it. */
+function stF(x){return x&&x.f?+x.f:ms.f}
+function dbm(w){return 10*Math.log10(w*1000)}
+/* Two-way link budget: each direction uses the sender's power and the receiver's sensitivity; the weaker one counts. */
 function budgetP(a,b){
-  var pw=Math.min(a.p,b.p),ptx=10*Math.log10(pw*1000);
-  return{f:ms.f,lam:299.792458/ms.f,ht:a.h,hr:b.h,ptx:ptx,budget:ptx+a.g+b.g-ms.l-ms.env-ms.s};
+  var f=stF(a),sa=a.s!=null?a.s:ms.s,sb=b.s!=null?b.s:ms.s,la=a.l!=null?a.l:1,lb=b.l!=null?b.l:1;
+  var ab=dbm(a.p)-sb,ba=dbm(b.p)-sa;
+  return{f:f,lam:299.792458/f,ht:a.h,hr:b.h,rxs:ab<=ba?sb:sa,budget:Math.min(ab,ba)+a.g+b.g-la-lb-ms.env};
 }
-var RXR=function(){return{h:ms.rxh,p:ms.rxp,g:ms.rxg}};
+var RXR=function(){return{h:ms.rxh,p:ms.rxp,g:ms.rxg,l:ms.l,s:ms.s}};
 /* Point-to-point path: loads terrain, returns loss, margin and profile data. */
 function pathCalc(A,B,P){
   var D=gdist(A,B);
@@ -820,9 +851,9 @@ function stMsg(t){$("stmsg").textContent=t}
 function addStation(ll,quiet){
   if(ms.st.length>=MAXST){stMsg("You can have up to "+MAXST+" stations. Delete one to add another.");return null}
   if(!ms.st.length)ms.nid=1;
-  var k=nextNum(),s0=selSt(),st={id:ms.nid++,n:String(k),c:(k-1)%PAL.length,ll:[+ll[0].toFixed(6),+ll[1].toFixed(6)],h:s0?s0.h:2,p:s0?s0.p:5,g:s0?s0.g:0,gps:false,on:true};
+  var k=nextNum(),s0=selSt(),st={id:ms.nid++,n:String(k),c:(k-1)%PAL.length,ll:[+ll[0].toFixed(6),+ll[1].toFixed(6)],h:s0?s0.h:2,p:s0?s0.p:5,g:s0?s0.g:0,l:s0?s0.l:1,s:s0?s0.s:ms.s,f:s0?s0.f:null,gps:false,on:true};
   ms.st.push(st);ms.sel=st.id;sortSt();
-  if(!quiet)stMsg("Added "+lab(st)+" at "+mgrs(ll[0],ll[1])[0]+"."+(s0?" It copies the previous station's height and power; change them below if needed.":""));
+  if(!quiet)stMsg("Added "+lab(st)+" at "+mgrs(ll[0],ll[1])[0]+"."+(s0?" It copies the previous station's settings; tap it in the list to change them.":""));
   stChanged();return st;
 }
 function moveStation(st,ll){st.ll=[+ll[0].toFixed(6),+ll[1].toFixed(6)];st.gps=false;stChanged()}
@@ -832,7 +863,7 @@ function stChanged(){
   msave();renderList();fillEditor();syncMarkers();readoutRefresh();scheduleLinks();covHint()}
 
 function renderList(){
-  var box=$("stlist");box.innerHTML="";
+  var box=$("stlist");$("edthome").appendChild($("edt"));box.innerHTML="";
   if(!ms.st.length){box.innerHTML='<div class="sub" style="padding:6px 2px">No stations yet. Tap the map, type a grid below, or add one at your GPS.</div>'}
   ms.st.forEach(function(st){
     var row=document.createElement("div");row.className="strow";row.setAttribute("role","option");row.setAttribute("aria-selected",st.id===ms.sel);row.tabIndex=0;
@@ -840,16 +871,20 @@ function renderList(){
     var tx=document.createElement("div");tx.className="stt";
     var nm=document.createElement("div");nm.className="nm";nm.textContent=st.n+(st.gps?" · GPS":"");
     var gr=document.createElement("div");gr.className="gr num";gr.textContent=st.gps&&!pos?"Waiting for GPS…":mgrs(st.ll[0],st.ll[1])[0];
-    tx.appendChild(nm);tx.appendChild(gr);row.appendChild(tx);
+    var s2=document.createElement("div");s2.className="sm2";s2.textContent=st._sum||"";
+    tx.appendChild(nm);tx.appendChild(gr);tx.appendChild(s2);row.appendChild(tx);
+    if(map&&!(st.gps&&!pos))siteTerrain(st.ll).then(function(T){if(T){st._sum=siteShort(T)+" · antenna "+hTxt(st.h)+", "+st.p+" W";s2.textContent=st._sum}});
     var lb=document.createElement("label");lb.className="cvt";
     var cb=document.createElement("input");cb.type="checkbox";cb.checked=st.on;cb.setAttribute("aria-label","Show coverage for "+lab(st));
     cb.onchange=function(){st.on=cb.checked;msave();paintAll();covHint()};
     lb.appendChild(cb);lb.appendChild(document.createTextNode("Coverage"));
     lb.onclick=function(e){e.stopPropagation()};
     row.appendChild(lb);
-    var pick=function(){ms.sel=st.id;msave();renderList();fillEditor();syncMarkers();readoutRefresh();if(map)map.panTo(st.ll)};
+    var pick=function(){var again=ms.sel===st.id&&edOpen;ms.sel=st.id;edOpen=!again;msave();renderList();fillEditor();syncMarkers();readoutRefresh();if(map&&!again)map.panTo(st.ll)};
     row.onclick=pick;row.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}};
+    row.setAttribute("aria-expanded",st.id===ms.sel&&edOpen);
     box.appendChild(row);
+    if(st.id===ms.sel&&edOpen)box.appendChild($("edt"));
   });
   $("stcount").textContent="· "+ms.st.length+" of "+MAXST;$("streset").disabled=!ms.st.length;
 }
@@ -857,16 +892,27 @@ function renderList(){
 /* ---- Selected-station editor ---- */
 function hDisp(m){var v=ms.hu==="ft"?m/FT:m;return Math.round(v*10)/10}
 function hRead(id,def){var v=parseFloat($(id).value),u=ms.hu==="ft"?FT:1;if(!isFinite(v))return def;return Math.max(0.3,Math.min(3000,v*u))}
+var edOpen=false;
+var PRESETS={hh:{h:1.5,p:5,g:0,l:0},mp:{h:2,p:5,g:0,l:0.5},mm:{h:10,p:5,g:3,l:2},vh:{h:3,p:50,g:2,l:1},bs:{h:12,p:50,g:6,l:2},rl:{h:15,p:20,g:3,l:2}};
+function presetOf(st){for(var k in PRESETS){var q=PRESETS[k];if(Math.abs(q.h-st.h)<0.05&&q.p===st.p&&q.g===st.g&&q.l===st.l)return k}return""}
 function fillEditor(){
-  var st=selSt();$("edt").hidden=!st;if(!st)return;
+  var st=selSt();$("edt").hidden=!st||!edOpen;if(!st||!edOpen)return;
+  $("edth").textContent=lab(st)+(st.gps?" · follows GPS":"");
   $("sn").value=st.n;$("sll").value=mgrs(st.ll[0],st.ll[1])[0];
-  $("sh").value=hDisp(st.h);$("sp").value=st.p;$("sg").value=st.g;
+  $("sh").value=hDisp(st.h);$("sp").value=st.p;$("sg").value=st.g;$("sl").value=st.l;$("ss").value=st.s;
+  $("sf").value=st.f||"";$("sf").placeholder="Shared: "+ms.f;$("spre").value=presetOf(st);
+  if(map)describeInto($("ssite"),st.ll,st.h,true);else $("ssite").textContent="Open the map to see site details.";
   $("sgps").setAttribute("aria-pressed",!!st.gps);$("sgps").textContent=st.gps?"Following my GPS":"Follow my GPS";
 }
 $("sn").onchange=function(){var st=selSt();if(!st)return;st.n=this.value.trim().slice(0,10)||String(nextNum());sortSt();stChanged()};
 $("sh").onchange=function(){var st=selSt();if(!st)return;st.h=hRead("sh",st.h);stChanged()};
 $("sp").onchange=function(){var st=selSt();if(!st)return;var v=parseFloat(this.value);if(isFinite(v)&&v>0)st.p=Math.min(10000,v);stChanged()};
 $("sg").onchange=function(){var st=selSt();if(!st)return;var v=parseFloat(this.value);if(isFinite(v))st.g=Math.max(-20,Math.min(40,v));stChanged()};
+$("sl").onchange=function(){var st=selSt();if(!st)return;var v=parseFloat(this.value);if(isFinite(v))st.l=Math.max(0,Math.min(40,v));stChanged()};
+$("ss").onchange=function(){var st=selSt();if(!st)return;var v=parseFloat(this.value);if(isFinite(v))st.s=Math.max(-160,Math.min(-30,v));stChanged()};
+$("sf").onchange=function(){var st=selSt();if(!st)return;var v=parseFloat(this.value);st.f=isFinite(v)&&v>=20&&v<=6000?v:null;stChanged()};
+$("spre").onchange=function(){var st=selSt(),q=PRESETS[this.value];if(!st||!q)return;st.h=q.h;st.p=q.p;st.g=q.g;st.l=q.l;stChanged();stMsg(lab(st)+" set to "+this.options[this.selectedIndex].text+".")};
+$("sclose").onclick=function(){edOpen=false;renderList();fillEditor()};
 function setLoc(){var st=selSt();if(!st)return;var ll=parseCoord($("sll").value);if(!ll){stMsg(BADC);return}moveStation(st,ll);stMsg(lab(st)+" moved to "+mgrs(ll[0],ll[1])[0]+".");if(map)map.panTo(ll)}
 $("sllgo").onclick=setLoc;
 $("sll").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();setLoc()}};
@@ -919,7 +965,7 @@ function readForm(){
   msave();
 }
 ["rf","rr","renv","rxh","rxp","rxg","rs","rl"].forEach(function(id){$(id).addEventListener("change",function(){
-  readForm();syncPreset();scheduleLinks();covHint();
+  readForm();syncPreset();scheduleLinks();covHint();if(id==="rf")fillEditor();
   if(id==="rf"&&ms.f<30)covMsg("Below 30 MHz (HF) radios mostly work by ground wave and sky wave, which this terrain model does not cover.");
 })});
 $("rfp").onchange=function(){if(this.value){$("rf").value=this.value;readForm();scheduleLinks();covHint()}};
@@ -997,7 +1043,7 @@ function syncMarkers(){
     if(!m){
       m=MRK[st.id]=L.marker(st.ll,{draggable:true,keyboard:true,icon:icon,title:lab(st)+" (drag to move)"}).addTo(map);
       m.on("dragend",function(){var p=m.getLatLng(),s=stById(st.id);if(s){moveStation(s,[p.lat,p.lng]);stMsg(lab(s)+" moved to "+mgrs(p.lat,p.lng)[0]+".")}});
-      m.on("click",function(){ms.sel=st.id;msave();renderList();fillEditor();syncMarkers();readoutRefresh()});
+      m.on("click",function(){ms.sel=st.id;edOpen=true;msave();renderList();fillEditor();syncMarkers();readoutRefresh()});
     }else{m.setLatLng(st.ll);m.setIcon(icon)}
     m.options.title=lab(st);
     m.setZIndexOffset(sel?1000:0);
@@ -1060,7 +1106,7 @@ function runLinks(){
     if(gen!==lkGen)return;
     if(k>=pairs.length){LINKS=out;renderLinks();drawLines();refreshDetail();return}
     var a=pairs[k][0],b=pairs[k][1];k++;
-    pathCalc(a.ll,b.ll,budgetP(a,b)).then(function(r){r.a=a;r.b=b;out.push(r);next()});
+    pathCalc(a.ll,b.ll,budgetP(a,b)).then(function(r){r.a=a;r.b=b;r.diffF=Math.abs(stF(a)-stF(b))>0.0005;out.push(r);next()});
   })();
 }
 function renderLinks(){
@@ -1070,10 +1116,10 @@ function renderLinks(){
   LINKS.forEach(function(r){
     var row=document.createElement("button");row.type="button";row.className="lkrow";
     if(!r.ok){fail++;row.innerHTML='<span class="bd bd3"></span><b></b><span class="sub">Terrain did not load</span>';row.children[1].textContent=r.a.n+" ↔ "+r.b.n;box.appendChild(row);return}
-    var c=mcls(r.m);if(c<3)good++;else bad.push(r.a.n+"–"+r.b.n);
-    row.innerHTML='<span class="bd bd'+c+'"></span><span class="lkn"></span><span class="lkd num">'+(r.D/1000).toFixed(1)+' km</span><span class="lkm num">'+(r.m>=0?"+":"")+r.m.toFixed(0)+' dB</span>';
+    var c=lkCls(r);if(c<3)good++;else bad.push(r.a.n+"–"+r.b.n);
+    row.innerHTML='<span class="bd bd'+c+'"></span><span class="lkn"></span><span class="lkd num">'+(r.D/1000).toFixed(1)+' km</span><span class="lkm num">'+(r.diffF?"freq":(r.m>=0?"+":"")+r.m.toFixed(0)+' dB')+'</span>';
     row.children[1].textContent=r.a.n+" ↔ "+r.b.n;
-    row.title=VERD[c]+". "+losTxt(r.v);
+    row.title=(r.diffF?"Different frequencies":VERD[c])+". "+losTxt(r.v);
     row.onclick=function(){showDetail(r)};
     box.appendChild(row);
   });
@@ -1085,9 +1131,9 @@ function drawLines(){
   LLINES.forEach(function(l){map&&map.removeLayer(l)});LLINES=[];
   if(!map||!ms.lines)return;
   LINKS.forEach(function(r){
-    if(!r.ok)return;var c=mcls(r.m);
+    if(!r.ok)return;var c=lkCls(r);
     var l=L.polyline([r.a.ll,r.b.ll],{className:"lkl lk"+c,weight:c===3?2:3.5,opacity:.95,bubblingMouseEvents:false}).addTo(map);
-    l.bindTooltip(esc(r.a.n+" ↔ "+r.b.n)+": "+(r.m>=0?"+":"")+r.m.toFixed(0)+" dB, "+VERD[c].split(",")[0],{sticky:true});
+    l.bindTooltip(esc(r.a.n+" ↔ "+r.b.n)+": "+(r.diffF?"different frequencies":(r.m>=0?"+":"")+r.m.toFixed(0)+" dB, "+VERD[c].split(",")[0]),{sticky:true});
     l.on("click",function(e){if(ms.tap==="chk")showDetail(r);else tapAt([e.latlng.lat,e.latlng.lng])});
     LLINES.push(l);
   });
@@ -1111,15 +1157,15 @@ function showDetail(r,quiet){
   if(!r.ok){$("linkr").textContent="Could not download terrain data. Check your internet connection.";lastLink=null;$("prof").getContext("2d").clearRect(0,0,9999,9999);return}
   if(r.same){$("linkr").textContent="Both ends are at the same place.";lastLink=null;return}
   if(!r.adhoc)clearAdhoc();
-  var c=mcls(r.m),H=r.H,n=r.n;
+  var c=r.adhoc?mcls(r.m):lkCls(r),H=r.H,n=r.n;
   $("linkr").innerHTML=
     (r.adhoc?"To: "+mgrs(B[0],B[1])[0]+"<br>":"")+
     "Distance <b>"+(r.D/1000).toFixed(2)+" km</b> · Bearing <b>"+brgTxt(r.brg)+"</b> ("+Math.round(r.brg*6400/360)%6400+" mils)<br>"+
-    "Expected signal <b>"+(r.m+ms.s).toFixed(0)+" dBm</b> · Margin <b>"+(r.m>=0?"+":"")+r.m.toFixed(0)+" dB</b><br>"+
-    "Verdict: <b>"+VERD[c]+"</b><br>"+losTxt(r.v)+"<br>"+
+    "Expected signal <b>"+(r.m+r.P.rxs).toFixed(0)+" dBm</b> · Margin <b>"+(r.m>=0?"+":"")+r.m.toFixed(0)+" dB</b><br>"+
+    "Verdict: <b>"+(r.diffF?"Can't talk: "+esc(an)+" is on "+stF(r.a)+" MHz and "+esc(bn)+" on "+stF(r.b)+" MHz":VERD[c])+"</b><br>"+losTxt(r.v)+"<br>"+
     "<span class=\"sub\">Path loss "+r.L.toFixed(0)+" dB (free space "+r.fspl.toFixed(0)+", ground reflection "+Math.max(0,r.pel-r.fspl).toFixed(0)+", terrain "+r.Ld.toFixed(0)+")"+(ms.env?", plus "+ms.env+" dB ground cover":"")+
     ". Ground elevation: "+esc(an)+" "+Math.round(H[0])+" m, "+esc(bn)+" "+Math.round(H[n])+" m."+
-    (r.adhoc?" The far end uses the coverage radio settings ("+hDisp(ms.rxh)+" "+ms.hu+", "+ms.rxp+" W).":" Uses each station's own height, power and gain; the weaker direction is shown.")+"</span>";
+    (r.adhoc?" The far end uses the coverage radio settings ("+hDisp(ms.rxh)+" "+ms.hu+", "+ms.rxp+" W).":" Uses each station's own height, power, gain, cable loss and sensitivity; the weaker direction is shown.")+"</span>";
   lastLink=r;drawProfile(r);
   if(!quiet)$("linkt").scrollIntoView({block:"nearest",behavior:"smooth"});
 }
@@ -1164,7 +1210,7 @@ function drawProfile(o){
 
 /* ---- Coverage ---- */
 var LAY={},COV={};
-function covKey(st){return JSON.stringify([st.ll[0].toFixed(5),st.ll[1].toFixed(5),st.h,st.p,st.g,ms.rxh,ms.rxp,ms.rxg,ms.f,ms.r,ms.env,ms.s,ms.l])}
+function covKey(st){return JSON.stringify([st.ll[0].toFixed(5),st.ll[1].toFixed(5),st.h,st.p,st.g,st.l,st.s,stF(st),ms.rxh,ms.rxp,ms.rxg,ms.r,ms.env,ms.s,ms.l])}
 function covStale(){return ms.st.some(function(s){return s.on&&COV[s.id]&&COV[s.id].key!==covKey(s)})}
 function covHint(){
   if(covBusy)return;
@@ -1726,7 +1772,7 @@ function svCandidates(s,zS,zB,R,Re,stations,useLinks,id,lcNote){
   pick.forEach(function(c){if(cand.length<90&&!cand.some(function(o){return gdist(o.ll,c.ll)<sep}))cand.push(c)});
   var ctr={ll:s.c.slice(),h:elev(s.c[0],s.c[1],zS),lc:lcAt(s.c[0],s.c[1]),slope:0,centre:true};
   cand.push(ctr);
-  var rx=RXR(),me={h:s.h,p:s.p,g:s.g},Pc=budgetP(me,rx);Pc.budget+=ms.env;   // clutter is modelled directly, so drop the flat ground-cover loss
+  var rx=RXR(),me={h:s.h,p:s.p,g:s.g,l:1,s:ms.s},Pc=budgetP(me,rx);Pc.budget+=ms.env;   // clutter is modelled directly, so drop the flat ground-cover loss
   var Pl=stations.map(function(st){var P=budgetP(me,st);P.budget+=ms.env;return P});
   var k=0;svMsg("Testing "+(cand.length-1)+" candidate sites…");
   (function chunk(){
@@ -1772,11 +1818,13 @@ function svFinish(s,cand,ctr,stations,useLinks,lcNote){
   var box=$("svres");box.innerHTML="";
   top.forEach(function(c,i){
     var row=document.createElement("div");row.className="svrow";
-    row.innerHTML='<div class="svh"><b>#'+(i+1)+'</b> <span class="num"></span></div><div class="sub svd"></div><div class="bar" style="margin-top:6px"><button class="btn sm" type="button">Show</button><button class="btn sm" type="button">Add as station</button></div>';
+    row.innerHTML='<div class="svh"><b>#'+(i+1)+'</b> <span class="num"></span> <span class="sub svlf"></span></div><div class="sub svd"></div><div class="bar" style="margin-top:6px"><button class="btn sm" type="button">Show</button><button class="btn sm" type="button">Add as station</button><button class="btn sm" type="button" aria-expanded="false">Site details</button></div><div class="site svsite" hidden></div>';
+    siteTerrain(c.ll).then(function(T){if(T)row.querySelector(".svlf").textContent=landform(T)[0]});
     row.querySelector(".num").textContent=mgrs(c.ll[0],c.ll[1])[0];
     row.querySelector(".svd").textContent=svDesc(c,stations,useLinks,s)+" · "+Math.round(c.h)+" m elevation · "+LCN[c.lc]+" · slope "+Math.round(c.slope)+"% · "+distTxt(gdist(s.c,c.ll))+" "+brgTxt(gbear(s.c,c.ll))+" from centre";
     var bt=row.querySelectorAll("button");
     bt[0].onclick=function(){svFocus(i)};
+    bt[2].onclick=function(){var d=row.querySelector(".svsite"),o=d.hidden;d.hidden=!o;bt[2].setAttribute("aria-expanded",o);bt[2].textContent=o?"Hide details":"Site details";if(o)describeInto(d,c.ll,s.h,true)};
     bt[1].onclick=function(){
       var st=addStation(c.ll,true);if(!st)return;st.h=s.h;st.p=s.p;st.g=s.g;stChanged();
       svMsg("Added survey site #"+(i+1)+" as "+esc(lab(st))+" on the Map tab, with this antenna height and power.");
@@ -1800,6 +1848,159 @@ function svFocus(i){
   if(!SV||!SV.top[i])return;var c=SV.top[i];
   map.setView(c.ll,Math.max(map.getZoom(),15));
   Array.prototype.forEach.call(document.querySelectorAll(".svrow"),function(r,k){r.classList.toggle("on",k===i)});
+}
+
+
+/* =====================================================================
+   SITE DESCRIPTIONS: terrain, height, horizon, land cover, access
+   ===================================================================== */
+var STC={},SOC={};
+function llKey(ll){return ll[0].toFixed(5)+","+ll[1].toFixed(5)}
+function ftTxt(m){return Math.round(m)+" m ("+Math.round(m/FT)+" ft)"}
+function hTxt(m){return ms.hu==="ft"?Math.round(m/FT)+" ft":(Math.round(m*10)/10)+" m"}
+var DIR16=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+function dirTxt(b){return DIR16[Math.round(((b%360)+360)%360/22.5)%16]}
+/* Terrain around a spot. Resolves to data; horizon is worked out per antenna height. */
+function siteTerrain(ll){
+  var k=llKey(ll);if(STC[k])return STC[k];
+  var bL=bbox(ll,1300),zL=pickZoom(bL,16),bH=bbox(ll,5200),zH=pickZoom(bH,25);
+  STC[k]=Promise.all([loadArea(bL,zL),loadArea(bH,zH)]).then(function(r){
+    if(!r[0].good||!r[1].good){delete STC[k];return null}
+    var e0=elev(ll[0],ll[1],zL),res=Math.max(10,156543.03*Math.cos(ll[0]*D2R)/Math.pow(2,zL)),d=res*1.5;
+    var p=function(b,dist){return elev.apply(null,gdest(ll,b,dist).concat([zL]))};
+    var gx=(p(90,d)-p(270,d))/(2*d),gy=(p(0,d)-p(180,d))/(2*d);
+    var slope=100*Math.sqrt(gx*gx+gy*gy),aspect=(Math.atan2(-gx,-gy)/D2R+360)%360;
+    var ring=function(R,n){var s=0;for(var i=0;i<n;i++)s+=p(i*360/n,R);return s/n};
+    var t250=e0-ring(250,16),t1k=e0-ring(1000,24);
+    var hi={h:e0,d:0,b:0};
+    for(var r=100;r<=1000;r+=75)for(var b=0;b<360;b+=12){var h=p(b,r);if(h>hi.h)hi={h:h,d:r,b:b}}
+    var lo=1e9;for(r=100;r<=1000;r+=150)for(b=0;b<360;b+=30)lo=Math.min(lo,p(b,r));
+    // terrain profile along 16 directions for the horizon check
+    var prof=[];
+    for(var i=0;i<16;i++){var a=[];for(var s=60;s<=5000;s+=60)a.push([s,elev.apply(null,gdest(ll,i*22.5,s).concat([zH]))]);prof.push(a)}
+    return{e0:e0,slope:slope,aspect:aspect,t250:t250,t1k:t1k,hi:hi,lo:lo,prof:prof};
+  });
+  return STC[k];
+}
+function landform(T){
+  var s=T.slope,a=T.t250,b=T.t1k;
+  if(a>8&&b>20)return s<10?["Hilltop","good for range"]:["Ridge crest","good for range"];
+  if(b>15)return["Upper slope","fairly good for range"];
+  if(b<-15)return s<5?["Valley floor","expect short range; higher ground will help"]:["Lower slope","range limited by higher ground around"];
+  if(s<4)return["Flat ground","range depends on surrounding terrain"];
+  return["Mid slope","open on the downhill side"];
+}
+function slopeTxt(s){return s<3?"level":s<8?"gentle slope":s<15?"moderate slope":s<30?"steep slope":"very steep slope"}
+function horizon(T,agl){
+  var a0=T.e0+agl,dirs=[];
+  T.prof.forEach(function(pr,i){
+    var mx=-90,md=0;
+    pr.forEach(function(q){var ang=Math.atan((q[1]-q[0]*q[0]/(2*KR)-a0)/q[0])/D2R;if(ang>mx){mx=ang;md=q[0]}});
+    dirs.push({b:i*22.5,ang:mx,d:md,blk:mx>0.5});
+  });
+  return dirs;
+}
+function groupDirs(dirs,want){
+  // contiguous runs of directions, e.g. "NE–SE"
+  var n=dirs.length,runs=[],start=-1;
+  var ok=function(i){return dirs[(i+n)%n].blk===want};
+  if(dirs.every(function(d){return d.blk===want}))return["all round"];
+  var s0=0;while(ok(s0))s0++;
+  for(var k=1;k<=n;k++){var i=(s0+k)%n;if(ok(i)&&start<0)start=i;if((!ok(i)||k===n)&&start>=0){var end=ok(i)?i:(i-1+n)%n;runs.push(start===end?DIR16[start]:DIR16[start]+"–"+DIR16[end]);start=-1}}
+  return runs;
+}
+/* Land cover, nearest road and place name from OpenStreetMap. */
+function siteOSM(ll){
+  var k=llKey(ll);if(SOC[k])return SOC[k];
+  var la=ll[0].toFixed(6),lo=ll[1].toFixed(6);
+  var q='[out:json][timeout:20];is_in('+la+','+lo+')->.a;area.a[~"^(landuse|natural|building|leisure|place|boundary|aeroway|military)$"~"."]->.b;.b out tags;way(around:1500,'+la+','+lo+')["highway"];out tags geom;';
+  SOC[k]=overpass(q).then(function(j){
+    var cover=[],place=null,pl=-1,roads=[];
+    (j.elements||[]).forEach(function(e){
+      var t=e.tags||{};
+      if(e.type==="area"){
+        if(t.boundary==="administrative"&&t.name){var lv=+t.admin_level||0;if(lv>pl&&lv<=10){pl=lv;place=t.name}}
+        else if(t.place&&t.name&&!place)place=t.name;
+        var c=coverWord(t);if(c&&cover.indexOf(c)<0)cover.push(c);
+      }else if(e.type==="way"&&e.geometry){
+        var best=1e9,bb=0;
+        for(var i=1;i<e.geometry.length;i++){var r=segDist(ll,[e.geometry[i-1].lat,e.geometry[i-1].lon],[e.geometry[i].lat,e.geometry[i].lon]);if(r[0]<best){best=r[0];bb=r[1]}}
+        roads.push({d:best,b:bb,k:roadKind(t.highway),name:t.name||t.ref||""});
+      }
+    });
+    roads.sort(function(a,b){return a.d-b.d});
+    return{cover:cover,place:place,roads:roads};
+  },function(){delete SOC[k];return null});
+  return SOC[k];
+}
+function segDist(p,a,b){
+  var kx=111195*Math.cos(p[0]*D2R),ax=(a[1]-p[1])*kx,ay=(a[0]-p[0])*111195,bx=(b[1]-p[1])*kx,by=(b[0]-p[0])*111195;
+  var dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy,t=L2?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L2)):0,x=ax+t*dx,y=ay+t*dy;
+  return[Math.sqrt(x*x+y*y),(Math.atan2(x,y)/D2R+360)%360];
+}
+function roadKind(h){
+  if(/^(motorway|trunk|primary|secondary)(_link)?$/.test(h))return"main road";
+  if(/^(tertiary|unclassified|residential|living_street|service)(_link)?$/.test(h))return"minor road";
+  if(h==="track")return"track";
+  if(/^(path|footway|bridleway|cycleway|steps|pedestrian)$/.test(h))return"footpath";
+  return null;
+}
+function coverWord(t){
+  if(t.building&&t.building!=="no")return"inside a mapped building";
+  if(t.natural==="wood"||t.landuse==="forest")return"woodland";
+  if(t.natural==="scrub"||t.natural==="heath")return"scrub or heath";
+  if(t.natural==="water"||t.landuse==="reservoir")return"water";
+  if(t.natural==="wetland")return"wetland";
+  if(/^(farmland|meadow|grass|orchard|vineyard|allotments)$/.test(t.landuse||"")||t.natural==="grassland")return"farmland or grassland";
+  if(/^(residential|commercial|industrial|retail)$/.test(t.landuse||""))return t.landuse+" area";
+  if(t.leisure==="park"||t.leisure==="nature_reserve")return t.leisure.replace("_"," ");
+  if(t.military)return"military land";
+  if(t.aeroway)return"airfield";
+  if(t.natural==="bare_rock"||t.natural==="scree")return"bare rock";
+  return null;
+}
+/* Short terrain-only line for lists: "182 m · Hilltop" */
+function siteShort(T){return T?ftTxt(T.e0).replace(/ \(.*\)/,"")+" · "+landform(T)[0]:""}
+/* Full description as HTML. */
+function siteHTML(T,O,agl,ll){
+  if(!T)return"Terrain data could not be loaded, so the site can't be described. Check your internet connection.";
+  var lf=landform(T),h=[];
+  h.push("<b>Ground</b> "+ftTxt(T.e0)+" · antenna top "+ftTxt(T.e0+agl)+" ("+hTxt(agl)+" mast)");
+  h.push("<b>Terrain</b> "+lf[0]+", "+slopeTxt(T.slope)+" ("+Math.round(T.slope)+"%)"+(T.slope>=3?" facing "+dirTxt(T.aspect):"")+". "+
+    (Math.abs(T.t1k)<3&&T.e0-T.lo<6?"About level with the ground around it. ":(T.t1k>=0?Math.round(T.t1k)+" m above":Math.round(-T.t1k)+" m below")+" the average ground within 1 km; "+Math.round(T.e0-T.lo)+" m above the lowest. ")+lf[1].charAt(0).toUpperCase()+lf[1].slice(1)+".");
+  var hz=horizon(T,agl),open=groupDirs(hz,false),blk=hz.filter(function(d){return d.blk});
+  if(!blk.length)h.push("<b>Horizon</b> Clear all round to 5 km.");
+  else{
+    var worst=blk.reduce(function(a,b){return b.ang>a.ang?b:a});
+    h.push("<b>Horizon</b> "+(blk.length===16?"Terrain rises above the antenna in every direction":blk.length<=8?"Blocked to "+groupDirs(hz,true).join(", ")+"; clear in all other directions":"Clear only to "+open.join(", ")+"; blocked elsewhere")+
+      " (highest: "+worst.ang.toFixed(1)+"° up, "+distTxt(worst.d)+" "+DIR16[Math.round(worst.b/22.5)%16]+").");
+  }
+  if(T.hi.h-T.e0>8)h.push("<b>Higher ground</b> "+ftTxt(T.hi.h)+" about "+distTxt(T.hi.d)+" "+dirTxt(T.hi.b)+" (+"+Math.round(T.hi.h-T.e0)+" m).");
+  if(O===undefined)h.push("<span class=\"sub\">Looking up land cover and roads…</span>");
+  else if(!O)h.push("<span class=\"sub\">Land cover and roads could not be loaded from OpenStreetMap.</span>");
+  else{
+    var cv=O.cover.length?O.cover.join(", "):"nothing mapped (often open ground)",note="";
+    if(O.cover.indexOf("woodland")>=0&&agl<15)note=" A "+hTxt(agl)+" antenna is likely below the treetops; raise it or move to a clearing.";
+    else if(/building|residential|commercial|industrial|retail/.test(O.cover.join(" ")))note=" Buildings nearby will block and reflect signals.";
+    else if(O.cover.indexOf("water")>=0)note=" This point is on water.";
+    h.push("<b>Land cover</b> "+cv.charAt(0).toUpperCase()+cv.slice(1)+"."+note);
+    var seen={},acc=[];
+    O.roads.forEach(function(r){if(r.k&&!seen[r.k]&&acc.length<3){seen[r.k]=1;acc.push(r.k+(r.name?" ("+esc(r.name)+")":"")+" "+distTxt(r.d)+" "+dirTxt(r.b))}});
+    h.push("<b>Access</b> "+(acc.length?"Nearest "+acc.join("; "):"No roads or tracks mapped within 1.5 km")+".");
+    if(O.place)h.push("<b>Area</b> "+esc(O.place)+".");
+  }
+  return h.join("<br>");
+}
+/* Fill a box with the description, first terrain, then land cover when it arrives. */
+function describeInto(el,ll,agl,withOSM){
+  var tok=llKey(ll)+"|"+agl;el.setAttribute("data-site",tok);
+  el.innerHTML="<span class=\"sub\">Working out site details…</span>";
+  siteTerrain(ll).then(function(T){
+    if(el.getAttribute("data-site")!==tok)return;
+    el.innerHTML=siteHTML(T,withOSM?undefined:null,agl,ll).replace(/<br><span class="sub">Land cover and roads could not.*$/,"");
+    if(!T||!withOSM)return;
+    siteOSM(ll).then(function(O){if(el.getAttribute("data-site")===tok)el.innerHTML=siteHTML(T,O,agl,ll)});
+  });
 }
 
 /* ---- Start-up ---- */
