@@ -95,13 +95,30 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .leaflet-control-attribution a{color:#ddd!important}
 .leaflet-control-scale-line{background:rgba(0,0,0,.55);color:#eee;border-color:#eee}
 .txpin{width:24px;height:24px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 0 0 2px #000,0 2px 6px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font:700 9px/1 system-ui,sans-serif;color:#000}
-.chkpin{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #000}
+.rxpin{background:#fff;color:#000;border-color:#000;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.6)}
+.mread{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:800;background:rgba(0,0,0,.75);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:5px 10px;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 16px);cursor:default}
+.mread>div{min-width:0}
+.mread .t{white-space:nowrap}
+.mread .t{font-size:.95rem;font-weight:700}
+.mread .t span{font-weight:400;font-size:.72rem;color:#bbb;margin-right:6px;letter-spacing:.04em;text-transform:uppercase}
+.mread .d{font-size:.75rem;color:#ccc}
+.mread button{display:none;flex:none;padding:6px 12px;font-size:.85rem}
+.xhair{display:none;position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;z-index:790;pointer-events:none}
+.xhair:before,.xhair:after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px #000}
+.xhair:before{left:14px;top:0;width:2px;height:30px}
+.xhair:after{top:14px;left:0;height:2px;width:30px}
+@media (hover:none){.xhair{display:block}.mread button{display:inline-flex}}
+#cvbar .btn{padding:6px 6px;font-size:.85rem}
+.legend .k+.k{margin-left:-4px}
 .gpsdot{fill:#3b8bff;stroke:#fff}
 .gpsacc{fill:#3b8bff;stroke:#3b8bff}
 .chkline{stroke:#fff}
 html[data-night="1"] .leaflet-tile-pane{filter:grayscale(1) brightness(.38) contrast(1.15) sepia(1) hue-rotate(-50deg) saturate(5)}
 html[data-night="1"] .txpin{background:#ff2a2a;border-color:#600;color:#000;box-shadow:none}
-html[data-night="1"] .chkpin{background:#a00;border-color:#300}
+html[data-night="1"] .rxpin{background:#700;border-color:#300}
+html[data-night="1"] .mread{background:#000;color:#d01010;border-color:#2a0000}
+html[data-night="1"] .mread .t span,html[data-night="1"] .mread .d{color:#6e0808}
+html[data-night="1"] .xhair:before,html[data-night="1"] .xhair:after{background:#ff2a2a;box-shadow:none}
 html[data-night="1"] .gpsdot,html[data-night="1"] .gpsacc{fill:#ff2a2a;stroke:#ff2a2a}
 html[data-night="1"] .chkline{stroke:#ff2a2a}
 html[data-night="1"] .leaflet-control-attribution,html[data-night="1"] .leaflet-control-attribution a,html[data-night="1"] .leaflet-control-scale-line{color:#6e0808!important;border-color:#6e0808;background:#000!important}
@@ -154,7 +171,7 @@ html[data-night="1"] .leaflet-control-attribution,html[data-night="1"] .leaflet-
       <input id="dst" class="num" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. 30U XC 43802 07486" style="font:inherit;font-size:1rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 8px;flex:1;min-width:0">
       <button class="btn" id="dstgo" aria-pressed="true" style="padding:7px 12px">Check link</button>
     </div>
-    <div class="sub" id="dstmsg" role="status" aria-live="polite" style="margin-top:6px">MGRS, UTM, or lat/long (decimal, DMS, or degrees and decimal minutes).</div>
+    <div class="sub" id="dstmsg" role="status" aria-live="polite" style="margin-top:6px">MGRS, UTM, or lat/long (decimal, DMS, or degrees and decimal minutes). Or set tapping to Checks a link and tap the map. Once set, Show coverage also maps the other station.</div>
     <div class="lbl" style="margin-top:12px">Tapping the map</div>
     <div class="seg" role="group" aria-label="Tap action">
       <button class="btn" data-tap="pin">Moves the pin</button>
@@ -205,10 +222,14 @@ html[data-night="1"] .leaflet-control-attribution,html[data-night="1"] .leaflet-
     </div>
     <div class="prog" aria-hidden="true"><div id="progb"></div></div>
     <div class="sub" id="covmsg" role="status" aria-live="polite" style="margin-top:8px">Set the radio site, then tap Show coverage.</div>
+    <div class="seg" id="cvbar" role="group" aria-label="Coverage to show" hidden>
+      <button class="btn" data-cv="mine">Mine</button><button class="btn" data-cv="theirs">Theirs</button><button class="btn" data-cv="both">Both</button><button class="btn" data-cv="overlap">Overlap</button>
+    </div>
+    <div class="sub" id="cvhelp" style="margin-top:6px" hidden></div>
     <div class="legend">
-      <div><span class="k" data-c="0"></span>Strong: 20 dB or more above sensitivity</div>
-      <div><span class="k" data-c="1"></span>Good: 10–20 dB above</div>
-      <div><span class="k" data-c="2"></span>Marginal: 0–10 dB above, may drop out</div>
+      <div><span class="k" data-p="1" data-c="0"></span><span class="k" data-p="2" data-c="0"></span>Strong: 20 dB or more above sensitivity</div>
+      <div><span class="k" data-p="1" data-c="1"></span><span class="k" data-p="2" data-c="1"></span>Good: 10–20 dB above</div>
+      <div><span class="k" data-p="1" data-c="2"></span><span class="k" data-p="2" data-c="2"></span>Marginal: 0–10 dB above, may drop out</div>
       <div><span class="k" style="background:none"></span>No colour: not expected to work</div>
     </div>
     <label class="lbl" style="display:block;margin-top:10px">Overlay opacity<input id="rop" type="range" min="0.15" max="0.9" step="0.05"></label>
@@ -408,7 +429,7 @@ var MK="rafmap",FT=0.3048;
 var ms={tab:"time",base:"topo",view:null,pin:null,src:"pin",tap:"pin",f:50,p:5,h:2,hu:"m",r:15,env:0,rh:2,p2:"",g:0,rg:0,s:-110,l:1,op:0.55,dst:""};
 try{var ls=JSON.parse(localStorage.getItem(MK)||"null");if(ls)for(var k in ls)if(k in ms)ms[k]=ls[k]}catch(e){}
 function msave(){try{localStorage.setItem(MK,JSON.stringify(ms))}catch(e){}}
-var map=null,bases={},pinM=null,gpsM=null,gpsA=null,covL=null,cov=null,chkM=null,chkL=null,lastLink=null,runId=0;
+var map=null,bases={},pinM=null,gpsM=null,gpsA=null,cov=null,chkM=null,chkL=null,lastLink=null,runId=0;
 
 /* ---- Tabs ---- */
 function showTab(t){
@@ -529,7 +550,7 @@ function params(){
 ["rf","rp","rr","renv","rp2","rg","rrg","rs","rl","rh","rrh"].forEach(function(id){$(id).addEventListener("change",function(){readForm();syncPreset();if(id==="rf"&&ms.f<30)covMsg("Below 30 MHz (HF) radios mostly work by ground wave and sky wave, which this terrain model does not cover.")})});
 $("rfp").onchange=function(){if(this.value){$("rf").value=this.value;readForm()}};
 $("rhu").onchange=function(){readForm();ms.hu=this.value;msave();fillForm()};
-$("rop").oninput=function(){ms.op=+this.value;msave();if(covL)covL.setOpacity(ms.op)};
+$("rop").oninput=function(){ms.op=+this.value;msave();for(var k in LAY)LAY[k].setOpacity(ms.op)};
 
 function segSync(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-src]"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-src")===ms.src)});
@@ -551,8 +572,8 @@ function initMap(){
   if(!window.L){covMsg("The map library did not load. Reload the app while online.");return}
   map=L.map("map",{zoomControl:false,worldCopyJump:true,tap:true});
   L.control.zoom({position:"topright"}).addTo(map);
-  map.createPane("cov").style.zIndex=350;
-  L.control.scale({position:"bottomleft",maxWidth:140}).addTo(map);
+  map.createPane("cov2").style.zIndex=345;map.createPane("cov").style.zIndex=350;
+  L.control.scale({position:"topleft",maxWidth:120}).addTo(map);
   var OSM='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
   bases={
     sat:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:18,maxZoom:20,attribution:"Imagery &copy; Esri, Maxar, Earthstar Geographics"}),
@@ -576,7 +597,8 @@ function initMap(){
   if(!ms.pin){var c=pos?[pos.latitude,pos.longitude]:[map.getCenter().lat,map.getCenter().lng];ms.pin=c;msave()}
   pinM=L.marker(ms.pin,{draggable:true,keyboard:true,title:"Radio site (drag to move)",icon:L.divIcon({className:"",html:'<div class="txpin">TX</div>',iconSize:[24,24],iconAnchor:[12,12]})}).addTo(map);
   pinM.on("dragend",function(){var p=pinM.getLatLng();setPin([p.lat,p.lng])});
-  map.on("click",function(e){var ll=[e.latlng.lat,e.latlng.lng];if(ms.tap==="chk")linkCheck(ll);else setPin(ll)});
+  map.on("click",function(e){var ll=[e.latlng.lat,e.latlng.lng];if(ms.tap==="chk")checkAt(ll);else setPin(ll)});
+  initReadout();
   map.on("moveend",function(){var c=map.getCenter();ms.view=[+c.lat.toFixed(5),+c.lng.toFixed(5),map.getZoom()];msave()});
   mapGps();segSync();
   setTimeout(function(){map.invalidateSize()},50);
@@ -589,6 +611,7 @@ function setBase(k){
 function setPin(ll){
   ms.pin=ll;ms.src="pin";msave();if(pinM)pinM.setLatLng(ll);segSync();
   if(cov)covMsg("Radio site moved. Tap Show coverage to update.");
+  readoutRefresh();
 }
 function mapGps(){
   if(!map||!pos)return;var ll=[pos.latitude,pos.longitude];
@@ -599,31 +622,79 @@ function mapGps(){
   if(ms.src==="gps")txShow();
 }
 
+/* ---- Cursor / crosshair grid readout ---- */
+function initReadout(){
+  var c=map.getContainer(),rd=L.DomUtil.create("div","mread",c);
+  rd.innerHTML='<div><div class="t num"><span id="mrl">Centre</span><b id="mrg"></b></div><div class="d num" id="mrd"></div></div><button class="btn" id="mrt" type="button" aria-pressed="true">Test</button>';
+  rd.setAttribute("aria-live","off");
+  L.DomEvent.disableClickPropagation(rd);L.DomEvent.disableScrollPropagation(rd);
+  L.DomUtil.create("div","xhair",c);
+  var hov=false,pend=null,raf=0,cur=null,touch=window.matchMedia&&matchMedia("(hover:none)").matches;
+  function show(ll,lab){
+    cur=ll;$("mrl").textContent=lab;$("mrg").textContent=mgrs(ll[0],ll[1])[0];
+    var tx=txLL(),t=ll[0].toFixed(5)+", "+ll[1].toFixed(5);
+    if(tx){var d=gdist(tx,ll),br=gbear(tx,ll);t+=" · "+(d<1000?Math.round(d)+" m":(d/1000).toFixed(2)+" km")+" "+String(Math.round(br)%360).padStart(3,"0")+"° from site"}
+    $("mrd").textContent=t;
+  }
+  function centre(){var m=map.getCenter();show([m.lat,m.lng],touch?"Crosshair":"Map centre")}
+  c.addEventListener("pointermove",function(ev){
+    if(ev.pointerType!=="mouse"||rd.contains(ev.target))return;
+    hov=true;pend=map.mouseEventToLatLng(ev);
+    if(!raf)raf=requestAnimationFrame(function(){raf=0;if(pend)show([pend.lat,pend.lng],"Cursor")});
+  });
+  c.addEventListener("pointerleave",function(){hov=false;pend=null;centre()});
+  map.on("move",function(){if(!hov)centre()});
+  $("mrt").onclick=function(){if(cur)checkAt(cur.slice())};
+  readoutRefresh=function(){if(cur)show(cur,$("mrl").textContent)};
+  centre();
+}
+var readoutRefresh=function(){};
+function checkAt(ll){
+  var g=mgrs(ll[0],ll[1])[0];$("dst").value=g;ms.dst=g;msave();
+  $("dstmsg").textContent="Other station: "+g+" ("+ll[0].toFixed(5)+", "+ll[1].toFixed(5)+")";
+  linkCheck(ll);
+}
+
 /* ---- Coverage ---- */
-var CLR=[[46,204,64],[255,220,0],[255,110,40]],CLRN=[[255,40,40],[190,20,20],[120,0,0]];
+var CLR=[[46,204,64],[255,220,0],[255,110,40]],CLRN=[[255,40,40],[190,20,20],[120,0,0]],CLR2=[[30,110,255],[60,205,255],[175,120,255]];
+var LAY={},cov2=null,dstLL=null,cview="mine";
 function mapTheme(){
-  var c=night?CLRN:CLR;
-  Array.prototype.forEach.call(document.querySelectorAll(".legend .k[data-c]"),function(e){var x=c[+e.getAttribute("data-c")];e.style.background="rgb("+x+")"});
-  if(cov)paint();
+  Array.prototype.forEach.call(document.querySelectorAll(".legend .k[data-c]"),function(e){
+    var two=e.getAttribute("data-p")==="2",x=(night?CLRN:two?CLR2:CLR)[+e.getAttribute("data-c")];
+    e.style.background=two&&night?"repeating-linear-gradient(45deg,rgb("+x+") 0 3px,transparent 3px 6px)":"rgb("+x+")";
+  });
+  viewSync();paintAll();
   if(lastLink)drawProfile(lastLink);
 }
+var CVHELP={
+  mine:"Where a radio like the other station's can work with you.",
+  theirs:"Where a radio like yours can work with the other station.",
+  both:"Yours and theirs on top of each other. Yours is green, yellow and orange; theirs is blue, cyan and purple.",
+  bothN:"Yours and theirs on top of each other. Yours is solid; theirs is striped.",
+  overlap:"Places that can reach both of you, for example a relay (retrans) site. The colour shows the weaker of the two links."
+};
+function viewSync(){
+  var two=!!cov2,v=two?cview:"mine";
+  $("cvbar").hidden=!two;$("cvhelp").hidden=!two;
+  if(two)$("cvhelp").textContent=CVHELP[v==="both"&&night?"bothN":v];
+  Array.prototype.forEach.call(document.querySelectorAll("[data-cv]"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-cv")===v)});
+  var s1=v!=="theirs",s2=two&&(v==="theirs"||v==="both");
+  Array.prototype.forEach.call(document.querySelectorAll(".legend .k[data-p]"),function(e){e.hidden=e.getAttribute("data-p")==="2"?!s2:!s1});
+}
+Array.prototype.forEach.call(document.querySelectorAll("[data-cv]"),function(b){b.onclick=function(){cview=b.getAttribute("data-cv");viewSync();paintAll()}});
 $("run").onclick=runCov;
-$("clr").onclick=function(){runId++;if(covL)map.removeLayer(covL);covL=null;cov=null;prog(0);covMsg("Coverage cleared.");$("run").disabled=false};
+$("clr").onclick=function(){runId++;cov=cov2=null;paintAll();viewSync();prog(0);covMsg("Coverage cleared.");$("run").disabled=false};
 
-function runCov(){
-  if(!map)return;
-  var tx=txLL();if(!tx){covMsg("Drop a pin first.");return}
-  var P=params(),id=++runId,R=P.R,b=bbox(tx,R),z=pickZoom(b,36);
+function covCompute(tx,P,id,p0,p1){return new Promise(function(done){
+  var R=P.R,b=bbox(tx,R),z=pickZoom(b,36);
   var res=156543.03*Math.cos(tx[0]*D2R)/Math.pow(2,z);
   var step=Math.max(res,R/300),n=Math.ceil(R/step);step=R/n;
   var NR=Math.max(360,Math.min(720,Math.ceil(2*Math.PI*R/(step*3))));
-  $("run").disabled=true;prog(0.02);covMsg("Downloading terrain…");
   loadArea(b,z).then(function(st){
     if(id!==runId)return;
-    if(!st.good){$("run").disabled=false;prog(0);covMsg("Could not download terrain data. Check your internet connection and try again.");return}
+    if(!st.good){done(null);return}
     var M=new Float32Array(NR*(n+1)),H=new Float64Array(n+1),X=new Float64Array(n+1),k=0;
     for(var i=0;i<=n;i++)X[i]=i*step;
-    covMsg("Working out coverage…");
     (function chunk(){
       if(id!==runId)return;
       var t0=performance.now();
@@ -634,37 +705,72 @@ function runCov(){
         for(var j=1;j<=n;j++)M[o+j]=P.budget-lossTo(H,X,q.Z,q.S,j,P).L;
         k++;
       }
-      prog(0.05+0.9*k/NR);
+      prog(p0+(p1-p0)*k/NR);
       if(k<NR){setTimeout(chunk,0);return}
-      cov={tx:tx,R:R,n:n,step:step,NR:NR,M:M,b:b,P:P};
-      paint();prog(1);$("run").disabled=false;
       var reach=0,cells=0,ok=0;
       for(var r=0;r<NR;r++)for(var j=1;j<=n;j++){cells+=j;if(M[r*(n+1)+j]>=0){ok+=j;if(j*step>reach)reach=j*step}}
-      covMsg("Done. Roughly "+Math.round(100*ok/cells)+"% of the "+ms.r+" km circle is covered; furthest point about "+(reach/1000).toFixed(1)+" km."+
-        (st.good<st.total?" Some terrain tiles failed to load, so parts may be wrong.":"")+(P.weak?" Range is limited by the other station's lower power.":"")+" Switch tapping to Checks a link to test a spot.");
+      done({tx:tx,R:R,n:n,step:step,NR:NR,M:M,b:b,P:P,kx:111195*Math.cos(tx[0]*D2R),pct:Math.round(100*ok/cells),reach:reach,partial:st.good<st.total});
     })();
   });
+})}
+function runCov(){
+  if(!map)return;
+  var tx=txLL();if(!tx){covMsg("Drop a pin first.");return}
+  var P=params(),id=++runId,other=dstLL;
+  $("run").disabled=true;prog(0.02);covMsg(other?"Working out your coverage…":"Working out coverage…");
+  covCompute(tx,P,id,0.02,other?0.5:0.98).then(function(C){
+    if(id!==runId)return;
+    if(!C){$("run").disabled=false;prog(0);covMsg("Could not download terrain data. Check your internet connection and try again.");return}
+    cov=C;cov2=null;
+    if(!other){fin();return}
+    covMsg("Working out the other station's coverage…");
+    var P2={};for(var k in P)P2[k]=P[k];P2.ht=P.hr;P2.hr=P.ht;
+    covCompute(other,P2,id,0.5,0.98).then(function(C2){if(id!==runId)return;cov2=C2;if(C2&&cview==="mine")cview="both";fin()});
+  });
+  function fin(){
+    prog(1);$("run").disabled=false;viewSync();paintAll();
+    var t=(cov2?"Yours: ":"Done. ")+"roughly "+cov.pct+"% of the "+ms.r+" km circle, furthest about "+(cov.reach/1000).toFixed(1)+" km.";
+    if(cov2)t+=" Other station: roughly "+cov2.pct+"%, furthest about "+(cov2.reach/1000).toFixed(1)+" km.";
+    else if(other)t+=" The other station's coverage could not be worked out.";
+    if(cov.partial||(cov2&&cov2.partial))t+=" Some terrain tiles failed to load, so parts may be wrong.";
+    if(cov.P.weak)t+=" Range is limited by the other station's lower power.";
+    if(!other)t+=" Enter or tap an other station to see its coverage too.";
+    covMsg(t);
+  }
 }
-function paint(){
-  var C=cov,W=640,Hh=640,cv=document.createElement("canvas");cv.width=W;cv.height=Hh;
-  var g=cv.getContext("2d"),img=g.createImageData(W,Hh),d=img.data,col=night?CLRN:CLR;
-  var y0=mercY(C.b.n),y1=mercY(C.b.s),kx=111195*Math.cos(C.tx[0]*D2R),dA=360/C.NR,n1=C.n+1;
+function sampleM(C,lat,lon){
+  var dy=(lat-C.tx[0])*111195,dx=(lon-C.tx[1])*C.kx,dist=Math.sqrt(dx*dx+dy*dy);
+  if(dist>C.R)return -999;
+  var brg=(Math.atan2(dx,dy)/D2R+360)%360,ki=Math.round(brg*C.NR/360)%C.NR,ji=Math.min(C.n,Math.round(dist/C.step));
+  return C.M[ki*(C.n+1)+ji];
+}
+function build(b,mfn,pal,hatch){
+  var W=640,Hh=640,cv=document.createElement("canvas");cv.width=W;cv.height=Hh;
+  var g=cv.getContext("2d"),img=g.createImageData(W,Hh),d=img.data,y0=mercY(b.n),y1=mercY(b.s);
   for(var r=0;r<Hh;r++){
-    var lat=invMercY(y0+(y1-y0)*(r+.5)/Hh),dy=(lat-C.tx[0])*111195;
+    var lat=invMercY(y0+(y1-y0)*(r+.5)/Hh);
     for(var c=0;c<W;c++){
-      var lon=C.b.w+(C.b.e-C.b.w)*(c+.5)/W,dx=(lon-C.tx[1])*kx,dist=Math.sqrt(dx*dx+dy*dy);
-      if(dist>C.R)continue;
-      var brg=(Math.atan2(dx,dy)/D2R+360)%360,ki=Math.round(brg/dA)%C.NR,ji=Math.min(C.n,Math.round(dist/C.step));
-      var m=C.M[ki*n1+ji],cl=m>=20?0:m>=10?1:m>=0?2:-1;
+      if(hatch&&(r+c)%8<4)continue;
+      var m=mfn(lat,b.w+(b.e-b.w)*(c+.5)/W),cl=m>=20?0:m>=10?1:m>=0?2:-1;
       if(cl<0)continue;
-      var o=4*(r*W+c),x=col[cl];d[o]=x[0];d[o+1]=x[1];d[o+2]=x[2];d[o+3]=255;
+      var o=4*(r*W+c),x=pal[cl];d[o]=x[0];d[o+1]=x[1];d[o+2]=x[2];d[o+3]=255;
     }
   }
   g.putImageData(img,0,0);
-  var url=cv.toDataURL(),bnd=[[C.b.s,C.b.w],[C.b.n,C.b.e]];
-  if(covL){covL.setUrl(url);covL.setBounds(L.latLngBounds(bnd))}
-  else covL=L.imageOverlay(url,bnd,{opacity:ms.op,interactive:false,pane:"cov"}).addTo(map);
-  if(pinM)pinM.setZIndexOffset(1000);
+  return{url:cv.toDataURL(),bnd:[[b.s,b.w],[b.n,b.e]]};
+}
+function setLay(k,r,pane){
+  if(!r){if(LAY[k]){map.removeLayer(LAY[k]);delete LAY[k]}return}
+  if(LAY[k]){LAY[k].setUrl(r.url);LAY[k].setBounds(L.latLngBounds(r.bnd))}
+  else LAY[k]=L.imageOverlay(r.url,r.bnd,{opacity:ms.op,interactive:false,pane:pane}).addTo(map);
+}
+function paintAll(){
+  if(!map)return;
+  var v=cov2?cview:"mine";
+  setLay("A",cov&&(v==="mine"||v==="both")?build(cov.b,function(a,o){return sampleM(cov,a,o)},night?CLRN:CLR,false):null,"cov");
+  setLay("B",cov2&&(v==="theirs"||v==="both")?build(cov2.b,function(a,o){return sampleM(cov2,a,o)},night?CLRN:CLR2,night):null,"cov2");
+  var u=cov&&cov2?{s:Math.min(cov.b.s,cov2.b.s),n:Math.max(cov.b.n,cov2.b.n),w:Math.min(cov.b.w,cov2.b.w),e:Math.max(cov.b.e,cov2.b.e)}:null;
+  setLay("O",u&&v==="overlap"?build(u,function(a,o){return Math.min(sampleM(cov,a,o),sampleM(cov2,a,o))},night?CLRN:CLR,false):null,"cov");
 }
 
 /* ---- Coordinate entry for the other station ---- */
@@ -732,15 +838,21 @@ $("dstgo").onclick=dstGo;
 $("dst").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();dstGo()}};
 
 /* ---- Link check ---- */
-$("linkx").onclick=function(){$("linkt").hidden=true;lastLink=null;if(chkM){map.removeLayer(chkM);map.removeLayer(chkL);chkM=chkL=null}};
+$("linkx").onclick=function(){
+  $("linkt").hidden=true;lastLink=null;dstLL=null;
+  if(chkM){map.removeLayer(chkM);map.removeLayer(chkL);chkM=chkL=null}
+  if(cov2){cov2=null;viewSync();paintAll()}
+};
 function linkCheck(ll){
   var tx=txLL();if(!tx){covMsg("Drop a pin first.");return}
   var D=gdist(tx,ll);
   $("linkt").hidden=false;
   if(D>250000){$("linkr").textContent="That point is "+(D/1000).toFixed(0)+" km away. Link checks work up to 250 km.";return}
+  if(cov2&&(!dstLL||gdist(dstLL,ll)>1)){cov2=null;viewSync();paintAll();covMsg("Other station moved. Tap Show coverage to update.")}
+  dstLL=ll;
   if(!chkM){
     chkL=L.polyline([tx,ll],{className:"chkline",weight:2,dashArray:"6 6",interactive:false}).addTo(map);
-    chkM=L.marker(ll,{interactive:false,icon:L.divIcon({className:"",html:'<div class="chkpin"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map);
+    chkM=L.marker(ll,{interactive:false,icon:L.divIcon({className:"",html:'<div class="txpin rxpin">RX</div>',iconSize:[24,24],iconAnchor:[12,12]})}).addTo(map);
   }else{chkL.setLatLngs([tx,ll]);chkM.setLatLng(ll)}
   $("linkr").textContent="Checking…";
   var P=params(),b={s:Math.min(tx[0],ll[0]),n:Math.max(tx[0],ll[0]),w:Math.min(tx[1],ll[1]),e:Math.max(tx[1],ll[1])};

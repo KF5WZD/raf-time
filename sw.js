@@ -1,6 +1,6 @@
 // IMPORTANT: change this version number every time you update the app files on GitHub.
 // The browser only notices a new version of the app when this file changes.
-var CACHE = "raf-time-v7";
+var CACHE = "raf-time-v8";
 var FILES = ["./", "index.html", "leaflet.js", "leaflet.css", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", function (e) {
