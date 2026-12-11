@@ -1,6 +1,6 @@
 # raf-time
 
-Zulu and local time, Julian date, location in MGRS and other formats, plus a map tab with satellite, topo and street views and a radio coverage (viewshed) planner.
+Zulu and local time, Julian date, location in MGRS and other formats, plus a map tab with satellite, topo and street views and a multi-station radio planner: link checks between every pair of stations and coverage (viewshed) maps with overlap views.
 
 ## Files to upload
 `index.html`, `sw.js`, `manifest.webmanifest`, `leaflet.js`, `leaflet.css`, and the four icons.
