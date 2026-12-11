@@ -1,7 +1,7 @@
 // IMPORTANT: change this version number every time you update the app files on GitHub.
 // The browser only notices a new version of the app when this file changes.
-var CACHE = "raf-time-v5";
-var FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
+var CACHE = "raf-time-v6";
+var FILES = ["./", "index.html", "leaflet.js", "leaflet.css", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", function (e) {
   // Fetch fresh copies (bypass the browser's HTTP cache) and save them for offline use.
@@ -32,6 +32,8 @@ self.addEventListener("activate", function (e) {
 // Saved copy first (works with no signal). Anything not saved is fetched from the network.
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
+  // Map tiles and terrain come from other servers: let the browser fetch those directly.
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
       return hit || fetch(e.request).catch(function () { return caches.match("index.html"); });
