@@ -126,6 +126,8 @@ html[data-night="1"] .leaflet-control-attribution,html[data-night="1"] .leaflet-
 /* Stations, links, legend */
 .txt{font:inherit;font-size:1rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 8px;flex:1;min-width:0}
 .btn.sm{padding:5px 11px;font-size:.82rem}
+.btn.arm{background:#c0392b;color:#fff;border-color:#c0392b;font-weight:700}
+html[data-night="1"] .btn.arm{background:#700;color:#000}
 .stlist{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .strow{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;border:1px solid transparent;cursor:pointer}
 .strow[aria-selected="true"]{border-color:var(--acc);background:var(--bg)}
@@ -156,6 +158,19 @@ html[data-night="1"] .lk0{stroke:#ff2a2a}html[data-night="1"] .lk1{stroke:#c0101
 html[data-night="1"] .stpin{border-color:#300;box-shadow:none}
 html[data-night="1"] .stpin.sel{border-color:#000;box-shadow:0 0 0 3px #ff2a2a}
 html[data-night="1"] .qpin{background:#700}
+#cellpb{height:100%;width:0;background:var(--acc);transition:width .15s}
+.twr{position:absolute;transform:translate(-50%,-100%);font:700 15px/1 system-ui,sans-serif;color:#111;background:#fff;border:2px solid #111;border-radius:6px 6px 6px 0;padding:2px 4px;white-space:nowrap}
+.twr.best{background:#2ecc40}
+.twr.unc{opacity:.75;border-style:dashed}
+.cpin{background:#fff;color:#000}
+.bpin{background:#2ecc40;color:#000}
+.cellline{stroke:#2ecc40}
+.bars{font-family:ui-monospace,monospace;letter-spacing:-1px;color:var(--acc);flex:none}
+html[data-night="1"] .twr{background:#300;color:#ff2a2a;border-color:#ff2a2a}
+html[data-night="1"] .twr.best{background:#ff2a2a;color:#000}
+html[data-night="1"] .cpin{background:#700}
+html[data-night="1"] .bpin{background:#ff2a2a}
+html[data-night="1"] .cellline{stroke:#ff2a2a}
 </style>
 </head>
 <body>
@@ -195,7 +210,7 @@ html[data-night="1"] .qpin{background:#700}
   <div id="map" aria-label="Map"></div>
   <div class="side">
    <section class="tile" aria-label="Stations">
-    <div class="row"><span class="lbl">Stations</span><span class="lbl" id="stcount"></span></div>
+    <div class="row" style="align-items:center"><span class="lbl">Stations <span id="stcount"></span></span><button class="btn sm" id="streset">Reset all</button></div>
     <div id="stlist" class="stlist" role="listbox" aria-label="Stations"></div>
     <div class="inl" style="margin-top:10px">
       <input id="addg" class="txt num" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Grid or lat/long to add" aria-label="Grid or lat/long of a station to add">
@@ -208,6 +223,7 @@ html[data-night="1"] .qpin{background:#700}
       <button class="btn" data-tap="add">Adds a station</button>
       <button class="btn" data-tap="move">Moves selected</button>
       <button class="btn" data-tap="chk">Checks a link</button>
+      <button class="btn" data-tap="cell">Cell signal</button>
     </div>
    </section>
 
@@ -281,6 +297,29 @@ html[data-night="1"] .qpin{background:#700}
     <div class="row"><span class="lbl">Links between stations</span><label class="lbl" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="lines"> Lines on map</label></div>
     <div class="sub" id="lksum" role="status" aria-live="polite" style="margin-top:6px"></div>
     <div id="links" class="links"></div>
+   </section>
+
+   <section class="tile" aria-label="Cell phone signal">
+    <div class="row"><span class="lbl">Cell phone signal</span><span class="lbl num" id="cellspot">No spot set</span></div>
+    <div class="sub" style="margin-top:4px">Set tapping to Cell signal and tap the map, or use the selected station's location. Then tap Find best signal.</div>
+    <div class="bar" style="margin-top:8px"><button class="btn sm" id="cellsel">Use selected station</button><button class="btn sm" id="cellgps">Use my GPS</button></div>
+    <div class="form">
+      <label>Band<select id="cband">
+        <option value="750">Low band 600–850 MHz</option>
+        <option value="1900">Mid band 1.7–2.1 GHz</option>
+        <option value="2500">2.5 GHz (n41)</option>
+        <option value="3700">C-band 3.7 GHz</option>
+      </select></label>
+      <label>Tower search radius (km)<input id="cr" type="number" inputmode="decimal" min="2" max="30" step="any"></label>
+      <label>Map around spot (km)<input id="cm" type="number" inputmode="decimal" min="0.5" max="5" step="any"></label>
+      <label style="justify-content:flex-end"><span style="display:flex;align-items:center;gap:6px;color:var(--fg);font-size:.85rem"><input type="checkbox" id="con" style="accent-color:var(--acc);width:18px;height:18px;margin:0"> Show on map</span></label>
+    </div>
+    <div class="bar" style="margin-top:12px"><button class="btn" id="cellgo" aria-pressed="true">Find best signal</button><button class="btn" id="cellclr">Clear</button></div>
+    <div class="prog" aria-hidden="true"><div id="cellpb"></div></div>
+    <div class="readout" id="cellmsg" role="status" aria-live="polite" style="margin-top:8px"></div>
+    <div id="cellres" class="links"></div>
+    <div class="legend" id="celllg" hidden></div>
+    <p class="sub" style="margin:10px 0 0">Towers come from OpenStreetMap, which is often incomplete and rarely says which carrier uses a tower. Signal is estimated for a typical tower and a phone held at chest height, over terrain only. Carrier, sector direction, network load and buildings all change real coverage. Looking up towers sends the spot's location to the OpenStreetMap Overpass service.</p>
    </section>
 
    <section class="tile" id="linkt" aria-label="Link details" hidden>
@@ -475,7 +514,7 @@ $("night").onclick=function(){night=!night;apply();save()};
    MAP TAB
    ===================================================================== */
 var MK="rafmap",FT=0.3048,MAXST=12;
-var ms={tab:"time",base:"topo",view:null,tap:"add",f:50,r:15,env:0,s:-110,l:1,hu:"m",rxh:2,rxp:5,rxg:0,op:0.55,cv:"each",lines:true,sel:0,nid:1,st:null};
+var ms={tab:"time",base:"topo",view:null,tap:"add",f:50,r:15,env:0,s:-110,l:1,hu:"m",rxh:2,rxp:5,rxg:0,op:0.55,cv:"each",lines:true,sel:0,nid:1,st:null,cband:750,cr:10,cm:2,con:true,cspot:null};
 function msave(){try{localStorage.setItem(MK,JSON.stringify(ms))}catch(e){}}
 var map=null,bases={},MRK={},gpsM=null,gpsA=null,chkM=null,chkL=null,lastLink=null,runId=0,covBusy=false;
 var PAL=[[46,204,64],[30,120,255],[255,140,26],[190,80,255],[0,210,210],[255,60,110],[230,210,0],[170,120,70]];
@@ -493,14 +532,19 @@ function loadState(){
   if(!Array.isArray(ms.st)){
     ms.st=[];ms.nid=1;
     if(ls&&ls.pin){
-      ms.st.push({id:ms.nid++,n:"S1",ll:ls.pin,h:+ls.h||2,p:+ls.p||5,g:+ls.g||0,gps:ls.src==="gps",on:true});
+      ms.st.push({id:ms.nid++,n:"1",ll:ls.pin,h:+ls.h||2,p:+ls.p||5,g:+ls.g||0,gps:ls.src==="gps",on:true});
       ms.rxh=+ls.rh||2;ms.rxp=+(ls.p2||ls.p)||5;ms.rxg=+ls.rg||0;
       var q=ls.dst?parseCoord(ls.dst):null;
-      if(q)ms.st.push({id:ms.nid++,n:"S2",ll:q,h:+ls.rh||2,p:+(ls.p2||ls.p)||5,g:+ls.rg||0,gps:false,on:true});
+      if(q)ms.st.push({id:ms.nid++,n:"2",ll:q,h:+ls.rh||2,p:+(ls.p2||ls.p)||5,g:+ls.rg||0,gps:false,on:true});
     }
     ms.sel=ms.st.length?ms.st[0].id:0;
   }
-  if(["add","move","chk"].indexOf(ms.tap)<0)ms.tap="add";
+  ms.st.forEach(function(st,i){
+    var m=/^S(\d+)$/.exec(st.n);if(m)st.n=m[1];
+    if(st.c==null)st.c=/^\d+$/.test(st.n)?(+st.n-1)%PAL.length:(st.id-1)%PAL.length;
+  });
+  if(!ms.st.length)ms.nid=1;
+  if(["add","move","chk","cell"].indexOf(ms.tap)<0)ms.tap="add";
   if(["each","count","all"].indexOf(ms.cv)<0)ms.cv="each";
 }
 
@@ -673,10 +717,16 @@ function parseCoord(t){t=(t||"").trim().toUpperCase();if(!t)return null;return p
 var BADC="Couldn't read that location. Try MGRS like 30U XC 43802 07486, or lat/long like 51.5012, -0.9334.";
 
 /* ---- Stations ---- */
+function lab(st){return /^\d+$/.test(st.n)?"Station "+st.n:st.n}
+function nextNum(){for(var k=1;;k++){if(!ms.st.some(function(s){return s.n===String(k)}))return k}}
+function sortSt(){
+  var key=function(s){return /^\d+$/.test(s.n)?+s.n:1e6+s.id};
+  ms.st.sort(function(a,b){return key(a)-key(b)});
+}
 function stById(id){for(var i=0;i<ms.st.length;i++)if(ms.st[i].id===id)return ms.st[i];return null}
 function selSt(){return stById(ms.sel)||ms.st[0]||null}
-function stCol(st){return night?NRED:PAL[(st.id-1)%PAL.length]}
-function stPat(st){return(st.id-1)%6}
+function stCol(st){return night?NRED:PAL[st.c%PAL.length]}
+function stPat(st){return st.c%6}
 function patOn(k,r,c){return k===0||(k===1?(r+c)%8<4:k===2?(r-c+8192)%8<4:k===3?r%6<3:k===4?c%6<3:((r>>2)+(c>>2))%2===0)}
 function drawSwatch(cv,st){
   var g=cv.getContext("2d"),W=cv.width,Hh=cv.height,img=g.createImageData(W,Hh),d=img.data,col=stCol(st),k=night?stPat(st):0;
@@ -687,13 +737,17 @@ function swatch(st){var cv=document.createElement("canvas");cv.width=cv.height=3
 function stMsg(t){$("stmsg").textContent=t}
 function addStation(ll,quiet){
   if(ms.st.length>=MAXST){stMsg("You can have up to "+MAXST+" stations. Delete one to add another.");return null}
-  var s0=selSt(),st={id:ms.nid++,n:"S"+(ms.nid-1),ll:[+ll[0].toFixed(6),+ll[1].toFixed(6)],h:s0?s0.h:2,p:s0?s0.p:5,g:s0?s0.g:0,gps:false,on:true};
-  ms.st.push(st);ms.sel=st.id;
-  if(!quiet)stMsg("Added "+st.n+" at "+mgrs(ll[0],ll[1])[0]+". It copies the last station's height and power; change them below if needed.");
+  if(!ms.st.length)ms.nid=1;
+  var k=nextNum(),s0=selSt(),st={id:ms.nid++,n:String(k),c:(k-1)%PAL.length,ll:[+ll[0].toFixed(6),+ll[1].toFixed(6)],h:s0?s0.h:2,p:s0?s0.p:5,g:s0?s0.g:0,gps:false,on:true};
+  ms.st.push(st);ms.sel=st.id;sortSt();
+  if(!quiet)stMsg("Added "+lab(st)+" at "+mgrs(ll[0],ll[1])[0]+"."+(s0?" It copies the previous station's height and power; change them below if needed.":""));
   stChanged();return st;
 }
 function moveStation(st,ll){st.ll=[+ll[0].toFixed(6),+ll[1].toFixed(6)];st.gps=false;stChanged()}
-function stChanged(){msave();renderList();fillEditor();syncMarkers();readoutRefresh();scheduleLinks();covHint()}
+function stChanged(){
+  var n0=LINKS.length;LINKS=LINKS.filter(function(r){return stById(r.a.id)===r.a&&stById(r.b.id)===r.b});
+  if(LINKS.length!==n0){renderLinks();drawLines()}
+  msave();renderList();fillEditor();syncMarkers();readoutRefresh();scheduleLinks();covHint()}
 
 function renderList(){
   var box=$("stlist");box.innerHTML="";
@@ -706,7 +760,7 @@ function renderList(){
     var gr=document.createElement("div");gr.className="gr num";gr.textContent=st.gps&&!pos?"Waiting for GPS…":mgrs(st.ll[0],st.ll[1])[0];
     tx.appendChild(nm);tx.appendChild(gr);row.appendChild(tx);
     var lb=document.createElement("label");lb.className="cvt";
-    var cb=document.createElement("input");cb.type="checkbox";cb.checked=st.on;cb.setAttribute("aria-label","Show coverage for "+st.n);
+    var cb=document.createElement("input");cb.type="checkbox";cb.checked=st.on;cb.setAttribute("aria-label","Show coverage for "+lab(st));
     cb.onchange=function(){st.on=cb.checked;msave();paintAll();covHint()};
     lb.appendChild(cb);lb.appendChild(document.createTextNode("Coverage"));
     lb.onclick=function(e){e.stopPropagation()};
@@ -715,7 +769,7 @@ function renderList(){
     row.onclick=pick;row.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}};
     box.appendChild(row);
   });
-  $("stcount").textContent=ms.st.length+" of "+MAXST;
+  $("stcount").textContent="· "+ms.st.length+" of "+MAXST;$("streset").disabled=!ms.st.length;
 }
 
 /* ---- Selected-station editor ---- */
@@ -727,23 +781,36 @@ function fillEditor(){
   $("sh").value=hDisp(st.h);$("sp").value=st.p;$("sg").value=st.g;
   $("sgps").setAttribute("aria-pressed",!!st.gps);$("sgps").textContent=st.gps?"Following my GPS":"Follow my GPS";
 }
-$("sn").onchange=function(){var st=selSt();if(!st)return;st.n=this.value.trim().slice(0,10)||("S"+st.id);stChanged()};
+$("sn").onchange=function(){var st=selSt();if(!st)return;st.n=this.value.trim().slice(0,10)||String(nextNum());sortSt();stChanged()};
 $("sh").onchange=function(){var st=selSt();if(!st)return;st.h=hRead("sh",st.h);stChanged()};
 $("sp").onchange=function(){var st=selSt();if(!st)return;var v=parseFloat(this.value);if(isFinite(v)&&v>0)st.p=Math.min(10000,v);stChanged()};
 $("sg").onchange=function(){var st=selSt();if(!st)return;var v=parseFloat(this.value);if(isFinite(v))st.g=Math.max(-20,Math.min(40,v));stChanged()};
-function setLoc(){var st=selSt();if(!st)return;var ll=parseCoord($("sll").value);if(!ll){stMsg(BADC);return}moveStation(st,ll);stMsg(st.n+" moved to "+mgrs(ll[0],ll[1])[0]+".");if(map)map.panTo(ll)}
+function setLoc(){var st=selSt();if(!st)return;var ll=parseCoord($("sll").value);if(!ll){stMsg(BADC);return}moveStation(st,ll);stMsg(lab(st)+" moved to "+mgrs(ll[0],ll[1])[0]+".");if(map)map.panTo(ll)}
 $("sllgo").onclick=setLoc;
 $("sll").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();setLoc()}};
 $("sgps").onclick=function(){
   var st=selSt();if(!st)return;
-  if(st.gps){st.gps=false}else{ms.st.forEach(function(s){s.gps=false});st.gps=true;if(pos)st.ll=[pos.latitude,pos.longitude];else stMsg("Waiting for a GPS fix. "+st.n+" stays where it is until then.")}
+  if(st.gps){st.gps=false}else{ms.st.forEach(function(s){s.gps=false});st.gps=true;if(pos)st.ll=[pos.latitude,pos.longitude];else stMsg("Waiting for a GPS fix. "+lab(st)+" stays where it is until then.")}
   stChanged();
 };
 $("sdel").onclick=function(){
   var st=selSt();if(!st)return;
   ms.st=ms.st.filter(function(s){return s!==st});delete COV[st.id];
   ms.sel=ms.st.length?ms.st[ms.st.length-1].id:0;
-  stMsg("Deleted "+st.n+".");stChanged();paintAll();
+  if(!ms.st.length)ms.nid=1;
+  stMsg("Deleted "+lab(st)+"."+(ms.st.length?"":" Numbering starts again at 1."));stChanged();paintAll();
+};
+
+/* ---- Reset all stations (tap twice to confirm) ---- */
+var rsTimer=0;
+$("streset").onclick=function(){
+  var b=this;
+  if(!b.classList.contains("arm")){b.classList.add("arm");b.textContent="Tap again to delete all";clearTimeout(rsTimer);rsTimer=setTimeout(function(){b.classList.remove("arm");b.textContent="Reset all"},4000);return}
+  clearTimeout(rsTimer);b.classList.remove("arm");b.textContent="Reset all";
+  var n=ms.st.length;ms.st=[];ms.nid=1;ms.sel=0;COV={};runId++;covBusy=false;$("run").disabled=false;prog(0);
+  if(map){clearAdhoc();$("linkt").hidden=true;curDetail=null;lastLink=null}
+  stMsg("Deleted all "+n+" station"+(n===1?"":"s")+". The next station will be 1.");
+  stChanged();paintAll();
 };
 
 /* ---- Adding stations ---- */
@@ -781,7 +848,7 @@ $("lines").onchange=function(){ms.lines=this.checked;msave();drawLines()};
 function segSync(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-tap]"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-tap")===ms.tap)});
   if(map)map.getContainer().style.cursor="crosshair";
-  if($("mrt"))$("mrt").textContent={add:"Add here",move:"Move here",chk:"Test"}[ms.tap];
+  if($("mrt"))$("mrt").textContent={add:"Add here",move:"Move here",chk:"Test",cell:"Cell here"}[ms.tap];
 }
 Array.prototype.forEach.call(document.querySelectorAll("[data-tap]"),function(b){b.onclick=function(){ms.tap=b.getAttribute("data-tap");msave();segSync()}});
 function covMsg(t){$("covmsg").textContent=t}
@@ -822,12 +889,13 @@ function initMap(){
   }
   map.on("click",function(e){tapAt([e.latlng.lat,e.latlng.lng])});
   map.on("moveend",function(){var c=map.getCenter();ms.view=[+c.lat.toFixed(5),+c.lng.toFixed(5),map.getZoom()];msave()});
-  initReadout();mapGps();segSync();syncMarkers();runLinks();paintAll();
+  initReadout();mapGps();segSync();syncMarkers();runLinks();paintAll();if(ms.cspot)setCellSpot(ms.cspot);
   setTimeout(function(){map.invalidateSize()},50);
 }
 function tapAt(ll){
   if(ms.tap==="add")addStation(ll);
-  else if(ms.tap==="move"){var st=selSt();if(st){moveStation(st,ll);stMsg(st.n+" moved to "+mgrs(ll[0],ll[1])[0]+".")}else addStation(ll)}
+  else if(ms.tap==="move"){var st=selSt();if(st){moveStation(st,ll);stMsg(lab(st)+" moved to "+mgrs(ll[0],ll[1])[0]+".")}else addStation(ll)}
+  else if(ms.tap==="cell"){setCellSpot(ll);cellFind()}
   else adhocCheck(ll);
 }
 function setBase(k){
@@ -844,11 +912,11 @@ function syncMarkers(){
     var icon=L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin'+(sel?" sel":"")+'" style="background:rgb('+c+')">'+esc(st.n)+'</div>'});
     var m=MRK[st.id];
     if(!m){
-      m=MRK[st.id]=L.marker(st.ll,{draggable:true,keyboard:true,icon:icon,title:st.n+" (drag to move)"}).addTo(map);
-      m.on("dragend",function(){var p=m.getLatLng(),s=stById(st.id);if(s){moveStation(s,[p.lat,p.lng]);stMsg(s.n+" moved to "+mgrs(p.lat,p.lng)[0]+".")}});
+      m=MRK[st.id]=L.marker(st.ll,{draggable:true,keyboard:true,icon:icon,title:lab(st)+" (drag to move)"}).addTo(map);
+      m.on("dragend",function(){var p=m.getLatLng(),s=stById(st.id);if(s){moveStation(s,[p.lat,p.lng]);stMsg(lab(s)+" moved to "+mgrs(p.lat,p.lng)[0]+".")}});
       m.on("click",function(){ms.sel=st.id;msave();renderList();fillEditor();syncMarkers();readoutRefresh()});
     }else{m.setLatLng(st.ll);m.setIcon(icon)}
-    m.options.title=st.n;
+    m.options.title=lab(st);
     m.setZIndexOffset(sel?1000:0);
   });
   for(var id in MRK)if(!keep[id]){map.removeLayer(MRK[id]);delete MRK[id]}
@@ -876,10 +944,10 @@ function initReadout(){
   L.DomEvent.disableClickPropagation(rd);L.DomEvent.disableScrollPropagation(rd);
   L.DomUtil.create("div","xhair",c);
   var hov=false,pend=null,raf=0,cur=null,touch=window.matchMedia&&matchMedia("(hover:none)").matches;
-  function show(ll,lab){
-    cur=ll;$("mrl").textContent=lab;$("mrg").textContent=mgrs(ll[0],ll[1])[0];
+  function show(ll,cap){
+    cur=ll;$("mrl").textContent=cap;$("mrg").textContent=mgrs(ll[0],ll[1])[0];
     var st=selSt(),t=ll[0].toFixed(5)+", "+ll[1].toFixed(5);
-    if(st)t+=" · "+distTxt(gdist(st.ll,ll))+" "+brgTxt(gbear(st.ll,ll))+" from "+st.n;
+    if(st)t+=" · "+distTxt(gdist(st.ll,ll))+" "+brgTxt(gbear(st.ll,ll))+" from "+lab(st);
     $("mrd").textContent=t;
   }
   function centre(){var m=map.getCenter();show([m.lat,m.lng],touch?"Crosshair":"Map centre")}
@@ -937,7 +1005,7 @@ function drawLines(){
     if(!r.ok)return;var c=mcls(r.m);
     var l=L.polyline([r.a.ll,r.b.ll],{className:"lkl lk"+c,weight:c===3?2:3.5,opacity:.95,bubblingMouseEvents:false}).addTo(map);
     l.bindTooltip(esc(r.a.n+" ↔ "+r.b.n)+": "+(r.m>=0?"+":"")+r.m.toFixed(0)+" dB, "+VERD[c].split(",")[0],{sticky:true});
-    l.on("click",function(){showDetail(r)});
+    l.on("click",function(e){if(ms.tap==="chk")showDetail(r);else tapAt([e.latlng.lat,e.latlng.lng])});
     LLINES.push(l);
   });
 }
@@ -954,7 +1022,7 @@ function refreshDetail(){
 }
 function showDetail(r,quiet){
   curDetail=r;$("linkt").hidden=false;
-  var an=r.a.n,bn=r.adhoc?"point":r.b.n,B=r.adhoc?r.ll:r.b.ll;
+  var an=lab(r.a),bn=r.adhoc?"point":lab(r.b),B=r.adhoc?r.ll:r.b.ll;
   $("linkh").textContent=an+" → "+(r.adhoc?"tapped point":bn);
   $("linkadd").hidden=!r.adhoc;
   if(!r.ok){$("linkr").textContent="Could not download terrain data. Check your internet connection.";lastLink=null;$("prof").getContext("2d").clearRect(0,0,9999,9999);return}
@@ -975,12 +1043,12 @@ function showDetail(r,quiet){
 function adhocCheck(ll){
   var st=selSt();if(!st){addStation(ll);return}
   var D=gdist(st.ll,ll);
-  if(D>250000){stMsg("That point is "+(D/1000).toFixed(0)+" km from "+st.n+". Link checks work up to 250 km.");return}
+  if(D>250000){stMsg("That point is "+(D/1000).toFixed(0)+" km from "+lab(st)+". Link checks work up to 250 km.");return}
   if(!chkM){
     chkL=L.polyline([st.ll,ll],{className:"chkline",weight:2,dashArray:"6 6",interactive:false}).addTo(map);
     chkM=L.marker(ll,{interactive:false,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin qpin">?</div>'})}).addTo(map);
   }else{chkL.setLatLngs([st.ll,ll]);chkM.setLatLng(ll)}
-  $("linkt").hidden=false;$("linkh").textContent=st.n+" → tapped point";$("linkr").textContent="Checking…";
+  $("linkt").hidden=false;$("linkh").textContent=lab(st)+" → tapped point";$("linkr").textContent="Checking…";
   pathCalc(st.ll,ll,budgetP(st,RXR())).then(function(r){r.a=st;r.adhoc=true;r.ll=ll;showDetail(r)});
 }
 $("linkadd").onclick=function(){
@@ -1020,7 +1088,7 @@ function covHint(){
   if(covStale())covMsg("Stations or settings have changed. Tap Show coverage to update.");
   else if(!ms.st.some(function(s){return s.on&&COV[s.id]}))covMsg(ms.st.some(function(s){return s.on})?"Tap Show coverage to map the ticked stations.":"Tick Coverage on at least one station.");
 }
-function mapTheme(){renderList();syncMarkers();viewSync();paintAll();if(lastLink)drawProfile(lastLink)}
+function mapTheme(){renderList();syncMarkers();viewSync();paintAll();paintCell();if(lastLink)drawProfile(lastLink)}
 var CVHELP={
   each:"Each ticked station's coverage in its own colour. Strong signal is solid, good is lighter, marginal is faint.",
   eachN:"Each ticked station's coverage with its own pattern. Strong signal is brightest, marginal is faintest.",
@@ -1075,16 +1143,16 @@ function runCov(){
     if(id!==runId)return;
     if(i>=todo.length){covBusy=false;prog(1);$("run").disabled=false;paintAll();covSummary(fails);return}
     var st=todo[i],key=covKey(st),P=budgetP(st,rx);P.R=ms.r*1000;
-    covMsg("Working out "+st.n+"'s coverage"+(todo.length>1?" ("+(i+1)+" of "+todo.length+")":"")+"…");
+    covMsg("Working out "+lab(st)+"'s coverage"+(todo.length>1?" ("+(i+1)+" of "+todo.length+")":"")+"…");
     covCompute(st.ll.slice(),P,id,i/todo.length,(i+1)/todo.length).then(function(C){
       if(id!==runId)return;
-      if(C)COV[st.id]={key:key,C:C};else fails.push(st.n);
+      if(C)COV[st.id]={key:key,C:C};else fails.push(lab(st));
       i++;paintAll();next();
     });
   })();
 }
 function covSummary(fails){
-  var sh=shownCovs(),t=sh.map(function(o){return o.st.n+" "+o.C.pct+"% (to "+(o.C.reach/1000).toFixed(1)+" km)"}).join(", ");
+  var sh=shownCovs(),t=sh.map(function(o){return lab(o.st)+" "+o.C.pct+"% (to "+(o.C.reach/1000).toFixed(1)+" km)"}).join(", ");
   t=t?"Area covered within "+ms.r+" km: "+t+".":"";
   if(fails&&fails.length)t+=" Could not download terrain for "+fails.join(", ")+". Check your internet connection.";
   if(sh.some(function(o){return o.C.partial}))t+=" Some terrain tiles failed to load, so parts may be wrong.";
@@ -1136,7 +1204,7 @@ function paintAll(){
       setLay("O",build(u,function(la,lo){var m=1e9;for(var i=0;i<sh.length;i++){m=Math.min(m,sampleM(sh[i].C,la,lo));if(m<0)return null}return[pal2[mcls(m)],255]}));
     }
   }
-  for(var k in LAY)if(!want[k])setLay(k,null);
+  for(var k in LAY)if(!want[k]&&k!=="CELL")setLay(k,null);
   renderLegend(sh);
 }
 function renderLegend(sh){
@@ -1144,7 +1212,7 @@ function renderLegend(sh){
   function row(sw,text){var d=document.createElement("div");d.className="lgr";if(sw)d.appendChild(sw);var s=document.createElement("span");s.textContent=text;d.appendChild(s);box.appendChild(d)}
   function chip(c){var s=document.createElement("span");s.className="k";s.style.background="rgb("+c+")";return s}
   if(!sh.length){row(null,"No coverage on the map yet.");return}
-  if(ms.cv==="each"){sh.forEach(function(o){row(swatch(o.st),o.st.n+" · "+o.C.pct+"% of its "+ms.r+" km circle")})}
+  if(ms.cv==="each"){sh.forEach(function(o){row(swatch(o.st),lab(o.st)+" · "+o.C.pct+"% of its "+ms.r+" km circle")})}
   else if(ms.cv==="count"){
     var pal=night?CNTN:CNT,N=sh.length;
     for(var i=1;i<=Math.min(N,5);i++)row(chip(pal[i-1]),i===N?"All "+N+" ticked stations":i===5?"5 or more stations":i+" station"+(i>1?"s":""));
@@ -1155,9 +1223,193 @@ function renderLegend(sh){
   row(null,"No colour: not expected to work");
 }
 
+
+/* ---- Cell phone signal ----
+   Towers from OpenStreetMap (Overpass). Signal is a downlink RSRP estimate:
+   tower EIRP per resource element (typical macro site) minus terrain path loss,
+   minus the ground cover setting, for a phone at 1.5 m. */
+var CELL=null,cellRun=0,TWG=null,cellSpotM=null,cellLine=null,cellBestM=null;
+var CB=[[-85,"Excellent",4],[-95,"Good",3],[-105,"Fair",2],[-115,"Poor",1]];
+var CCLR=[[46,204,64],[170,220,40],[255,205,0],[255,110,40]],CCLRN=[[255,50,50],[200,25,25],[145,10,10],[95,0,0]];
+var CELL_EIRP=30,PHONE_H=1.5;
+function ccls(v){for(var i=0;i<4;i++)if(v>=CB[i][0])return i;return 4}
+function barsTxt(v){var n=ccls(v)<4?CB[ccls(v)][2]:0;return"▮▮▮▮".slice(0,n)+"▯▯▯▯".slice(0,4-n)}
+function cellWord(v){var c=ccls(v);return c<4?CB[c][1]+", "+CB[c][2]+" bar"+(CB[c][2]>1?"s":""):"No service likely"}
+function cellMsg(h){$("cellmsg").innerHTML=h}
+function cellProg(f){$("cellpb").style.width=Math.round(f*100)+"%"}
+function readCell(){ms.cband=+$("cband").value||750;ms.cr=num("cr",10,2,30);ms.cm=num("cm",2,0.5,5);ms.con=$("con").checked;msave()}
+function fillCell(){$("cband").value=ms.cband;$("cr").value=ms.cr;$("cm").value=ms.cm;$("con").checked=ms.con;if(ms.cspot)$("cellspot").textContent=mgrs(ms.cspot[0],ms.cspot[1])[0]}
+["cband","cr","cm"].forEach(function(id){$(id).addEventListener("change",readCell)});
+$("con").onchange=function(){readCell();paintCell()};
+function setCellSpot(ll){
+  ms.cspot=[+ll[0].toFixed(6),+ll[1].toFixed(6)];msave();
+  $("cellspot").textContent=mgrs(ll[0],ll[1])[0];
+  if(!map)return;
+  var icon=L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin cpin">Cell spot</div>'});
+  if(!cellSpotM)cellSpotM=L.marker(ms.cspot,{icon:icon,interactive:false,zIndexOffset:900}).addTo(map);else cellSpotM.setLatLng(ms.cspot);
+}
+$("cellsel").onclick=function(){var st=selSt();if(!st){cellMsg("Add a station first.");return}setCellSpot(st.ll);if(map)map.panTo(st.ll);cellFind()};
+$("cellgps").onclick=function(){if(!pos){cellMsg("No GPS fix yet.");return}setCellSpot([pos.latitude,pos.longitude]);if(map)map.panTo(ms.cspot);cellFind()};
+$("cellgo").onclick=function(){cellFind()};
+$("cellclr").onclick=function(){cellClear(true)};
+function cellClear(all){
+  cellRun++;CELL=null;$("cellgo").disabled=false;cellProg(0);
+  if(map){if(TWG){map.removeLayer(TWG);TWG=null}if(cellLine){map.removeLayer(cellLine);cellLine=null}if(cellBestM){map.removeLayer(cellBestM);cellBestM=null}setLay("CELL",null)}
+  $("cellres").innerHTML="";$("celllg").hidden=true;
+  if(all){if(cellSpotM&&map){map.removeLayer(cellSpotM);cellSpotM=null}ms.cspot=null;msave();$("cellspot").textContent="No spot set";cellMsg("")}
+}
+function overpass(q){
+  var urls=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"],i=0;
+  function go(){
+    return fetch(urls[i],{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}})
+      .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})
+      .catch(function(e){if(++i<urls.length)return go();throw e});
+  }
+  return go();
+}
+function towerQuery(c,R){
+  var a="(around:"+Math.round(R)+","+c[0].toFixed(5)+","+c[1].toFixed(5)+")";
+  return '[out:json][timeout:25];(nwr["communication:mobile_phone"]'+a+';nwr["tower:type"="communication"]'+a+';nwr["man_made"="mast"]'+a+';);out center tags 300;';
+}
+function parseTowers(j,spot){
+  var out=[];
+  (j.elements||[]).forEach(function(e){
+    var t=e.tags||{},lat=e.lat!=null?e.lat:e.center&&e.center.lat,lon=e.lon!=null?e.lon:e.center&&e.center.lon;
+    if(lat==null||lon==null)return;
+    var mp=(t["communication:mobile_phone"]||"").toLowerCase();
+    if(mp==="no")return;
+    if(t["tower:type"]&&/lighting|cooling|observation|bell|minaret|watchtower|defensive/.test(t["tower:type"]))return;
+    var conf=!!mp||/mobile|cell|gsm|umts|lte|5g|wireless|verizon|at&t|t-mobile|vodafone|o2|\bee\b|three/i.test((t.operator||"")+" "+(t.name||"")+" "+(t.description||""));
+    var h=parseFloat(t.height),hs=String(t.height||"");if(isFinite(h)&&/ft|'/.test(hs))h*=0.3048;
+    h=isFinite(h)&&h>3?Math.min(150,Math.max(8,h*0.9)):30;
+    var ll=[lat,lon],D=gdist(spot,ll);
+    if(out.some(function(o){return gdist(o.ll,ll)<40}))return;
+    out.push({ll:ll,h:h,conf:conf,D:D,brg:gbear(spot,ll),op:t.operator||t["communication:mobile_phone:operator"]||t.owner||t.name||(conf?"Cell tower":"Communication mast"),hTag:!!t.height});
+  });
+  out.sort(function(a,b){return(b.conf-a.conf)||(a.D-b.D)});
+  out=out.slice(0,12);out.sort(function(a,b){return a.D-b.D});
+  return out;
+}
+function cellRSRP(A,hA,B,z,res){
+  var D=gdist(A,B);if(D<5)D=5;
+  var n=Math.max(16,Math.min(220,Math.ceil(D/Math.max(res,D/220)))),H=new Float64Array(n+1),X=new Float64Array(n+1);
+  for(var i=0;i<=n;i++){var f=i/n;X[i]=D*f;H[i]=elev(A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f,z)}
+  var q=prep(H,X,n),P={f:ms.cband,lam:299.792458/ms.cband,ht:hA,hr:PHONE_H},r=lossTo(H,X,q.Z,q.S,n,P);
+  var e=edge(q.Z,X,0,n,q.Z[0]+hA,q.Z[n]+PHONE_H,P.lam);
+  return{v:CELL_EIRP-r.L-ms.env,v2:e[1]};
+}
+function cellFind(){
+  if(!map)return;readCell();
+  var spot=ms.cspot;if(!spot){cellMsg("Pick a spot first: set tapping to Cell signal and tap the map, or use the selected station.");return}
+  cellClear(false);
+  var id=++cellRun,R=ms.cr*1000,mR=ms.cm*1000;
+  $("cellgo").disabled=true;cellProg(0.03);cellMsg("Looking up cell towers within "+ms.cr+" km…");
+  overpass(towerQuery(spot,R)).then(function(j){
+    if(id!==cellRun)return;
+    var T=parseTowers(j,spot);
+    if(!T.length){$("cellgo").disabled=false;cellProg(0);cellMsg("No cell towers or masts are mapped in OpenStreetMap within "+ms.cr+" km of this spot. Try a larger search radius. If there's a tower you know about, add it as a station and use Checks a link to test it.");return}
+    drawTowers(T);
+    cellMsg("Found "+T.length+" tower"+(T.length>1?"s":"")+". Loading terrain…");cellProg(0.12);
+    var b=bbox(spot,mR);
+    T.forEach(function(t){b.s=Math.min(b.s,t.ll[0]-.002);b.n=Math.max(b.n,t.ll[0]+.002);b.w=Math.min(b.w,t.ll[1]-.002);b.e=Math.max(b.e,t.ll[1]+.002)});
+    var z=pickZoom(b,48);
+    return loadArea(b,z).then(function(st){
+      if(id!==cellRun)return;
+      if(!st.good){$("cellgo").disabled=false;cellProg(0);cellMsg("Could not download terrain data. Check your internet connection.");return}
+      cellCompute(T,spot,z,id,mR,st.good<st.total);
+    });
+  }).catch(function(){
+    if(id!==cellRun)return;
+    $("cellgo").disabled=false;cellProg(0);
+    cellMsg("Could not reach the OpenStreetMap tower database. Check your internet connection and try again.");
+  });
+}
+function drawTowers(T){
+  if(TWG)map.removeLayer(TWG);TWG=L.layerGroup().addTo(map);
+  T.forEach(function(t){
+    t.m=L.marker(t.ll,{icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="twr'+(t.conf?"":" unc")+'">&#x1F4F6;&#xFE0E;</div>'}),keyboard:false}).addTo(TWG);
+    t.m.bindTooltip(esc(t.op)+(t.conf?"":" (not confirmed as cellular)")+"<br>"+(t.D/1000).toFixed(1)+" km "+brgTxt(t.brg)+" from spot · antenna ~"+Math.round(t.h)+" m"+(t.hTag?"":" (assumed)"));
+  });
+}
+function cellCompute(T,spot,z,id,mR,partial){
+  var res=156543.03*Math.cos(spot[0]*D2R)/Math.pow(2,z);
+  T.forEach(function(t){var r=cellRSRP(t.ll,t.h,spot,z,res);t.v=r.v;t.los=r.v2});
+  T.sort(function(a,b){return b.v-a.v});
+  var best=T[0],N=72,b=bbox(spot,mR),G=new Float32Array(N*N).fill(NaN),BI=new Int8Array(N*N),k=0,kx=111195*Math.cos(spot[0]*D2R);
+  cellMsg("Mapping signal around the spot…");
+  (function chunk(){
+    if(id!==cellRun)return;
+    var t0=performance.now();
+    while(k<N*N&&performance.now()-t0<35){
+      var iy=Math.floor(k/N),ix=k%N,lat=b.s+(b.n-b.s)*(iy+.5)/N,lon=b.w+(b.e-b.w)*(ix+.5)/N;
+      var dy=(lat-spot[0])*111195,dx=(lon-spot[1])*kx;
+      if(dx*dx+dy*dy<=mR*mR){
+        var bv=-999,bi=0;
+        for(var i=0;i<T.length;i++){var v=cellRSRP(T[i].ll,T[i].h,[lat,lon],z,res).v;if(v>bv){bv=v;bi=i}}
+        G[k]=bv;BI[k]=bi;
+      }
+      k++;
+    }
+    cellProg(0.15+0.83*k/(N*N));
+    if(k<N*N){setTimeout(chunk,0);return}
+    CELL={b:b,N:N,G:G,BI:BI,T:T,spot:spot,mR:mR};
+    $("cellgo").disabled=false;cellProg(1);
+    // nearest place with the best class available nearby
+    var sc=ccls(best.v),bc=4,bk=-1,bd=1e9;
+    for(var q=0;q<N*N;q++)if(!isNaN(G[q]))bc=Math.min(bc,ccls(G[q]));
+    if(bc<sc)for(q=0;q<N*N;q++){
+      if(isNaN(G[q])||ccls(G[q])!==bc)continue;
+      var la=b.s+(b.n-b.s)*(Math.floor(q/N)+.5)/N,lo=b.w+(b.e-b.w)*(q%N+.5)/N,d=gdist(spot,[la,lo]);
+      if(d<bd){bd=d;bk=q}
+    }
+    var h="At this spot: <b>"+cellWord(best.v)+"</b>, about <b>"+(best.v<-130?"below -130":best.v.toFixed(0))+" dBm</b>, best from "+esc(best.op)+(best.conf?"":" (mast not confirmed as cellular)")+" "+(best.D/1000).toFixed(1)+" km "+brgTxt(best.brg)+".";
+    if(bk>=0){
+      var bll=[b.s+(b.n-b.s)*(Math.floor(bk/N)+.5)/N,b.w+(b.e-b.w)*(bk%N+.5)/N];
+      h+="<br>Better signal nearby: <b>"+CB[bc][1]+"</b> about <b>"+distTxt(bd)+" "+brgTxt(gbear(spot,bll))+"</b> ("+Math.round(gbear(spot,bll)*6400/360)%6400+" mils) at "+mgrs(bll[0],bll[1])[0]+".";
+      cellBestM=L.marker(bll,{interactive:false,zIndexOffset:850,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin bpin">Better</div>'})}).addTo(map);
+    }else if(sc<4)h+="<br>No better spot within "+ms.cm+" km.";
+    else h+="<br>No usable signal expected within "+ms.cm+" km. Higher ground or a different band may help.";
+    if(partial)h+="<br><span class=\"sub\">Some terrain tiles failed to load, so parts may be wrong.</span>";
+    cellMsg(h);
+    cellLine=L.polyline([spot,best.ll],{className:"cellline",weight:2.5,dashArray:"4 6",interactive:false}).addTo(map);
+    Array.prototype.forEach.call(document.querySelectorAll(".twr"),function(e){e.classList.remove("best")});
+    if(best.m&&best.m.getElement()){var be=best.m.getElement().querySelector(".twr");if(be)be.classList.add("best")}
+    renderTowers(T);paintCell();
+    map.fitBounds(L.latLngBounds([[b.s,b.w],[b.n,b.e]]).extend(best.ll),{padding:[30,30],maxZoom:15});
+  })();
+}
+function renderTowers(T){
+  var box=$("cellres");box.innerHTML="";
+  T.forEach(function(t){
+    var row=document.createElement("button");row.type="button";row.className="lkrow";
+    row.innerHTML='<span class="bars"></span><span class="lkn"></span><span class="lkd num"></span><span class="lkm num"></span>';
+    row.children[0].textContent=barsTxt(t.v);row.children[1].textContent=t.op+(t.conf?"":" ?");
+    row.children[2].textContent=(t.D/1000).toFixed(1)+" km "+brgTxt(t.brg);row.children[3].textContent=t.v<-130?"< -130 dBm":t.v.toFixed(0)+" dBm";
+    row.title=cellWord(t.v)+". "+losTxt(t.los)+(t.conf?"":". Not confirmed as a cell tower in OpenStreetMap.");
+    row.onclick=function(){map.panTo(t.ll);t.m.openTooltip()};
+    box.appendChild(row);
+  });
+}
+function paintCell(){
+  if(!map)return;
+  if(!CELL||!ms.con){setLay("CELL",null);$("celllg").hidden=!CELL;if(CELL)cellLegend();return}
+  var C=CELL,pal=night?CCLRN:CCLR;
+  setLay("CELL",build(C.b,function(la,lo){
+    var iy=Math.floor((la-C.b.s)/(C.b.n-C.b.s)*C.N),ix=Math.floor((lo-C.b.w)/(C.b.e-C.b.w)*C.N);
+    if(iy<0||ix<0||iy>=C.N||ix>=C.N)return null;
+    var v=C.G[iy*C.N+ix];if(isNaN(v))return null;var c=ccls(v);return c<4?[pal[c],255]:null;
+  }));
+  cellLegend();
+}
+function cellLegend(){
+  var box=$("celllg"),pal=night?CCLRN:CCLR;box.hidden=false;box.innerHTML="";
+  CB.forEach(function(c,i){var d=document.createElement("div");d.className="lgr";var k=document.createElement("span");k.className="k";k.style.background="rgb("+pal[i]+")";d.appendChild(k);d.appendChild(document.createTextNode(c[1]+" ("+c[2]+" bar"+(c[2]>1?"s":"")+"): "+(i?c[0]+" to "+CB[i-1][0]+" dBm":c[0]+" dBm or better")));box.appendChild(d)});
+  var d=document.createElement("div");d.className="lgr";d.textContent="No colour: little or no service expected";box.appendChild(d);
+}
+
 /* ---- Start-up ---- */
 try{var s=JSON.parse(localStorage.getItem("zc2")||"null");if(s&&SW[s.c]){cur=s.c;night=!!s.n}if(s&&FM[s.f])fmt=s.f;}catch(e){}
-loadState();fillForm();
+loadState();fillForm();fillCell();
 apply();render();
 renderList();fillEditor();renderLinks();covHint();
 showTab(ms.tab==="map"?"map":"time");
