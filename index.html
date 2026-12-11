@@ -198,6 +198,8 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
 .site b{color:var(--acc);font-weight:700;margin-right:4px}
 .stt .sm2{font-size:.76rem;color:var(--dim)}
 .svsite{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.useg{display:flex;gap:0;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.useg .btn{border:0;border-radius:0;padding:8px 12px;font-size:.88rem}
 </style>
 </head>
 <body>
@@ -300,7 +302,7 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
         <option value="1400">L-band ~1.4 GHz</option>
         <option value="2400">2.4 GHz</option>
       </select></label>
-      <label>Coverage radius (km)<input id="rr" type="number" inputmode="decimal" min="1" max="60" step="any"></label>
+      <label><span>Coverage radius (<span class="du">km</span>)</span><input id="rr" type="number" inputmode="decimal" min="1" max="60" step="any"></label>
       <label>Ground cover<select id="renv">
         <option value="0">Open ground</option>
         <option value="6">Farmland / light trees</option>
@@ -308,7 +310,6 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
         <option value="10">Suburban</option>
         <option value="18">Urban</option>
       </select></label>
-      <label>Height unit<select id="rhu"><option value="m">metres</option><option value="ft">feet</option></select></label>
     </div>
     <details>
       <summary>Coverage radio (the radio coverage maps are drawn for)</summary>
@@ -357,8 +358,8 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
         <option value="2500">2.5 GHz (n41)</option>
         <option value="3700">C-band 3.7 GHz</option>
       </select></label>
-      <label>Tower search radius (km)<input id="cr" type="number" inputmode="decimal" min="2" max="30" step="any"></label>
-      <label>Map around spot (km)<input id="cm" type="number" inputmode="decimal" min="0.5" max="5" step="any"></label>
+      <label><span>Tower search radius (<span class="du">km</span>)</span><input id="cr" type="number" inputmode="decimal" min="2" max="30" step="any"></label>
+      <label><span>Map around spot (<span class="du">km</span>)</span><input id="cm" type="number" inputmode="decimal" min="0.5" max="5" step="any"></label>
       <label style="justify-content:flex-end"><span style="display:flex;align-items:center;gap:6px;color:var(--fg);font-size:.85rem"><input type="checkbox" id="con" style="accent-color:var(--acc);width:18px;height:18px;margin:0"> Show on map</span></label>
     </div>
     <div class="bar" style="margin-top:12px"><button class="btn" id="cellgo" aria-pressed="true">Find best signal</button><button class="btn" id="cellclr">Clear</button></div>
@@ -395,7 +396,7 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
     </div>
     <div class="bar" style="margin-top:8px"><button class="btn sm" id="svgps">My GPS</button><button class="btn sm" id="svsel">Selected station</button><button class="btn sm" id="svctr">Map centre</button></div>
     <div class="form">
-      <label>Survey radius (km)<input id="svr" type="number" inputmode="decimal" min="0.2" max="10" step="any"></label>
+      <label><span>Survey radius (<span class="du">km</span>)</span><input id="svr" type="number" inputmode="decimal" min="0.2" max="10" step="any"></label>
       <label>Goal<select id="svgoal">
         <option value="cov">Widest coverage</option>
         <option value="link">Best links to my stations</option>
@@ -411,7 +412,7 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
       <label><span>Antenna height AGL (<span class="hu">m</span>)</span><input id="svh" type="number" inputmode="decimal" min="0.3" step="any"></label>
       <label>Power (W)<input id="svp" type="number" inputmode="decimal" min="0.01" step="any"></label>
       <label>Antenna gain (dBi)<input id="svgn" type="number" inputmode="decimal" step="any"></label>
-      <label>Coverage area to score (km)<input id="svre" type="number" inputmode="decimal" min="1" max="20" step="any"></label>
+      <label><span>Coverage area to score (<span class="du">km</span>)</span><input id="svre" type="number" inputmode="decimal" min="1" max="20" step="any"></label>
     </div>
     <details>
       <summary>Site rules and land cover</summary>
@@ -442,6 +443,7 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
 <section class="tile" aria-label="Appearance">
   <div class="bar">
     <button class="btn" id="menu" aria-expanded="false" aria-controls="sws"><span class="dot"></span>Colors <span class="caret">&#9662;</span></button>
+    <div class="useg" role="group" aria-label="Units"><button class="btn" data-u="metric" type="button">Metric</button><button class="btn" data-u="imperial" type="button">Imperial</button></div>
     <button class="btn" id="night" aria-pressed="false" style="margin-left:auto">Night mode</button>
   </div>
   <div id="sws" class="panel" role="group" aria-label="Color choices"></div>
@@ -568,7 +570,7 @@ function render(){
   var r=F[1](pos.latitude,pos.longitude);
   $("m").textContent=r[0];
   $("ll").textContent=(r[1]?r[1]+" · ":"")+hint;
-  $("acc").textContent="±"+Math.round(pos.accuracy)+" m";
+  $("acc").textContent="±"+(ms.units==="imperial"?Math.round(pos.accuracy/0.3048)+" ft":Math.round(pos.accuracy)+" m");
 }
 function nextFmt(){fmt=(fmt+1)%FM.length;render();save()}
 $("loc").onclick=nextFmt;
@@ -618,9 +620,9 @@ $("night").onclick=function(){night=!night;apply();save()};
    MAP TAB
    ===================================================================== */
 var MK="rafmap",FT=0.3048,MAXST=12;
-var ms={tab:"time",base:"topo",view:null,tap:"add",f:50,r:15,env:0,s:-110,l:1,hu:"m",rxh:2,rxp:5,rxg:0,op:0.55,cv:"each",lines:true,sel:0,nid:1,st:null,cband:750,cr:10,cm:2,con:true,cspot:null,sv:null};
+var ms={tab:"time",base:"topo",view:null,tap:"add",f:50,r:15,env:0,s:-110,l:1,units:"metric",rxh:2,rxp:5,rxg:0,op:0.55,cv:"each",lines:true,sel:0,nid:1,st:null,cband:750,cr:10,cm:2,con:true,cspot:null,sv:null};
 function msave(){try{localStorage.setItem(MK,JSON.stringify(ms))}catch(e){}}
-var map=null,bases={},MRK={},gpsM=null,gpsA=null,chkM=null,chkL=null,lastLink=null,runId=0,covBusy=false;
+var scaleCtl=null,map=null,bases={},MRK={},gpsM=null,gpsA=null,chkM=null,chkL=null,lastLink=null,runId=0,covBusy=false;
 var PAL=[[46,204,64],[30,120,255],[255,140,26],[190,80,255],[0,210,210],[255,60,110],[230,210,0],[170,120,70]];
 var NRED=[255,42,42];
 var CLR=[[46,204,64],[255,220,0],[255,110,40]],CLRN=[[255,40,40],[190,20,20],[120,0,0]];
@@ -634,6 +636,8 @@ function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp
 function loadState(){
   var ls=null;try{ls=JSON.parse(localStorage.getItem(MK)||"null")}catch(e){}
   if(ls)for(var k in ms)if(k in ls)ms[k]=ls[k];
+  if(!ls||!ls.units)ms.units=ls&&ls.hu==="ft"?"imperial":"metric";
+  if(ms.units!=="imperial")ms.units="metric";
   if(!Array.isArray(ms.st)){
     ms.st=[];ms.nid=1;
     if(ls&&ls.pin){
@@ -677,7 +681,24 @@ function mercY(lat){var s=Math.sin(lat*D2R);return .5-Math.log((1+s)/(1-s))/(4*M
 function invMercY(y){return Math.atan(Math.sinh(Math.PI*(1-2*y)))/D2R}
 function bbox(c,R){var dl=R/111195*1.02,dn=dl/Math.max(.05,Math.cos(c[0]*D2R));return{s:c[0]-dl,n:c[0]+dl,w:c[1]-dn,e:c[1]+dn}}
 function brgTxt(b){return String(Math.round(b)%360).padStart(3,"0")+"°"}
-function distTxt(d){return d<1000?Math.round(d)+" m":(d/1000).toFixed(2)+" km"}
+var MI=1609.344;
+function imp(){return ms.units==="imperial"}
+function trim0(x){return String(+(+x).toFixed(2))}
+/* precise distance for readouts */
+function distTxt(d){if(imp()){var mi=d/MI;return mi<0.1?Math.round(d/FT)+" ft":mi.toFixed(2)+" mi"}return d<1000?Math.round(d)+" m":(d/1000).toFixed(2)+" km"}
+/* one-decimal distance for lists */
+function dist1(d){return imp()?(d/MI).toFixed(1)+" mi":(d/1000).toFixed(1)+" km"}
+/* a radius setting held in km */
+function rTxt(km){return imp()?trim0((km*1000/MI).toFixed(1))+" mi":trim0(km)+" km"}
+/* elevation or height difference */
+function elTxt(m){return imp()?Math.round(m/FT)+" ft":Math.round(m)+" m"}
+function kmDisp(km){return +(imp()?km*1000/MI:km).toFixed(2)}
+function kmRead(id,def,lo,hi){var v=parseFloat($(id).value);if(!isFinite(v)||v===kmDisp(def))return def;var km=imp()?v*MI/1000:v;return Math.max(lo,Math.min(hi,km))}
+function uLabels(){
+  Array.prototype.forEach.call(document.querySelectorAll(".hu"),function(e){e.textContent=imp()?"ft":"m"});
+  Array.prototype.forEach.call(document.querySelectorAll(".du"),function(e){e.textContent=imp()?"mi":"km"});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-u]"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-u")===ms.units)});
+}
 
 /* ---- Terrain elevation (Terrarium tiles, ~30 m detail) ---- */
 var ET={},ETn=0;
@@ -890,8 +911,8 @@ function renderList(){
 }
 
 /* ---- Selected-station editor ---- */
-function hDisp(m){var v=ms.hu==="ft"?m/FT:m;return Math.round(v*10)/10}
-function hRead(id,def){var v=parseFloat($(id).value),u=ms.hu==="ft"?FT:1;if(!isFinite(v))return def;return Math.max(0.3,Math.min(3000,v*u))}
+function hDisp(m){var v=imp()?m/FT:m;return Math.round(v*10)/10}
+function hRead(id,def){var v=parseFloat($(id).value),u=imp()?FT:1;if(!isFinite(v)||v===hDisp(def))return def;return Math.max(0.3,Math.min(3000,v*u))}
 var edOpen=false;
 var PRESETS={hh:{h:1.5,p:5,g:0,l:0},mp:{h:2,p:5,g:0,l:0.5},mm:{h:10,p:5,g:3,l:2},vh:{h:3,p:50,g:2,l:1},bs:{h:12,p:50,g:6,l:2},rl:{h:15,p:20,g:3,l:2}};
 function presetOf(st){for(var k in PRESETS){var q=PRESETS[k];if(Math.abs(q.h-st.h)<0.05&&q.p===st.p&&q.g===st.g&&q.l===st.l)return k}return""}
@@ -949,18 +970,17 @@ $("addgps").onclick=function(){if(!pos){stMsg("No GPS fix yet.");return}var st=a
 $("addctr").onclick=function(){if(!map)return;var c=map.getCenter();addStation([c.lat,c.lng])};
 
 /* ---- Shared radio settings form ---- */
-var F_IDS={rf:"f",rr:"r",renv:"env",rxp:"rxp",rxg:"rxg",rs:"s",rl:"l"};
+var F_IDS={rf:"f",renv:"env",rxp:"rxp",rxg:"rxg",rs:"s",rl:"l"};
 function fillForm(){
   for(var id in F_IDS)$(id).value=ms[F_IDS[id]];
-  $("rxh").value=hDisp(ms.rxh);$("rhu").value=ms.hu;
-  Array.prototype.forEach.call(document.querySelectorAll(".hu"),function(e){e.textContent=ms.hu});
+  $("rxh").value=hDisp(ms.rxh);$("rr").value=kmDisp(ms.r);uLabels();
   syncPreset();$("rop").value=ms.op;$("lines").checked=ms.lines;
 }
 function syncPreset(){var o=Array.prototype.filter.call($("rfp").options,function(o){return o.value&&+o.value===+ms.f});$("rfp").value=o.length?o[0].value:""}
 function num(id,def,lo,hi){var v=parseFloat($(id).value);if(!isFinite(v))v=def;if(lo!=null)v=Math.max(lo,v);if(hi!=null)v=Math.min(hi,v);return v}
 function readForm(){
-  ms.f=num("rf",50,20,6000);ms.r=num("rr",15,1,60);ms.env=+$("renv").value||0;
-  ms.rxh=hRead("rxh",2);ms.rxp=num("rxp",5,0.001,10000);ms.rxg=num("rxg",0,-20,40);
+  ms.f=num("rf",50,20,6000);ms.r=kmRead("rr",ms.r,1,60);ms.env=+$("renv").value||0;
+  ms.rxh=hRead("rxh",ms.rxh);ms.rxp=num("rxp",5,0.001,10000);ms.rxg=num("rxg",0,-20,40);
   ms.s=num("rs",-110,-160,-30);ms.l=num("rl",1,0,40);
   msave();
 }
@@ -969,7 +989,24 @@ function readForm(){
   if(id==="rf"&&ms.f<30)covMsg("Below 30 MHz (HF) radios mostly work by ground wave and sky wave, which this terrain model does not cover.");
 })});
 $("rfp").onchange=function(){if(this.value){$("rf").value=this.value;readForm();scheduleLinks();covHint()}};
-$("rhu").onchange=function(){readForm();svRead();ms.hu=this.value;msave();fillForm();fillEditor();svFill()};
+Array.prototype.forEach.call(document.querySelectorAll("[data-u]"),function(b){b.onclick=function(){setUnits(b.getAttribute("data-u"))}});
+function setUnits(u){
+  if(u===ms.units)return;
+  readForm();svRead();readCell();          // read every box in the old units first
+  ms.units=u;msave();
+  ms.st.forEach(function(st){st._sum=""});
+  fillForm();fillCell();svFill();fillEditor();renderList();renderLinks();
+  if(lastLink)showDetail(lastLink,true);
+  if(map){
+    if(scaleCtl)map.removeControl(scaleCtl);
+    scaleCtl=L.control.scale({position:"topleft",maxWidth:120,metric:!imp(),imperial:imp()}).addTo(map);
+    readoutRefresh();
+  }
+  renderLegend(shownCovs());if(!covBusy&&shownCovs().length)covSummary();
+  if(CELL&&CELL.sum){renderTowers(CELL.T);cellMsg(cellSummary())}
+  if(SV&&SV.ctx)svRender();
+  render();
+}
 $("rop").oninput=function(){ms.op=+this.value;msave();for(var k in LAY)LAY[k].setOpacity(ms.op)};
 $("lines").onchange=function(){ms.lines=this.checked;msave();drawLines()};
 
@@ -989,7 +1026,7 @@ function initMap(){
   map=L.map("map",{zoomControl:false,worldCopyJump:true,tap:true});
   L.control.zoom({position:"topright"}).addTo(map);
   map.createPane("cov").style.zIndex=350;
-  L.control.scale({position:"topleft",maxWidth:120}).addTo(map);
+  scaleCtl=L.control.scale({position:"topleft",maxWidth:120,metric:!imp(),imperial:imp()}).addTo(map);
   var OSM='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
   bases={
     sat:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:18,maxZoom:20,attribution:"Imagery &copy; Esri, Maxar, Earthstar Geographics"}),
@@ -1117,7 +1154,7 @@ function renderLinks(){
     var row=document.createElement("button");row.type="button";row.className="lkrow";
     if(!r.ok){fail++;row.innerHTML='<span class="bd bd3"></span><b></b><span class="sub">Terrain did not load</span>';row.children[1].textContent=r.a.n+" ↔ "+r.b.n;box.appendChild(row);return}
     var c=lkCls(r);if(c<3)good++;else bad.push(r.a.n+"–"+r.b.n);
-    row.innerHTML='<span class="bd bd'+c+'"></span><span class="lkn"></span><span class="lkd num">'+(r.D/1000).toFixed(1)+' km</span><span class="lkm num">'+(r.diffF?"freq":(r.m>=0?"+":"")+r.m.toFixed(0)+' dB')+'</span>';
+    row.innerHTML='<span class="bd bd'+c+'"></span><span class="lkn"></span><span class="lkd num">'+dist1(r.D)+'</span><span class="lkm num">'+(r.diffF?"freq":(r.m>=0?"+":"")+r.m.toFixed(0)+' dB')+'</span>';
     row.children[1].textContent=r.a.n+" ↔ "+r.b.n;
     row.title=(r.diffF?"Different frequencies":VERD[c])+". "+losTxt(r.v);
     row.onclick=function(){showDetail(r)};
@@ -1160,19 +1197,19 @@ function showDetail(r,quiet){
   var c=r.adhoc?mcls(r.m):lkCls(r),H=r.H,n=r.n;
   $("linkr").innerHTML=
     (r.adhoc?"To: "+mgrs(B[0],B[1])[0]+"<br>":"")+
-    "Distance <b>"+(r.D/1000).toFixed(2)+" km</b> · Bearing <b>"+brgTxt(r.brg)+"</b> ("+Math.round(r.brg*6400/360)%6400+" mils)<br>"+
+    "Distance <b>"+distTxt(r.D)+"</b> · Bearing <b>"+brgTxt(r.brg)+"</b> ("+Math.round(r.brg*6400/360)%6400+" mils)<br>"+
     "Expected signal <b>"+(r.m+r.P.rxs).toFixed(0)+" dBm</b> · Margin <b>"+(r.m>=0?"+":"")+r.m.toFixed(0)+" dB</b><br>"+
     "Verdict: <b>"+(r.diffF?"Can't talk: "+esc(an)+" is on "+stF(r.a)+" MHz and "+esc(bn)+" on "+stF(r.b)+" MHz":VERD[c])+"</b><br>"+losTxt(r.v)+"<br>"+
     "<span class=\"sub\">Path loss "+r.L.toFixed(0)+" dB (free space "+r.fspl.toFixed(0)+", ground reflection "+Math.max(0,r.pel-r.fspl).toFixed(0)+", terrain "+r.Ld.toFixed(0)+")"+(ms.env?", plus "+ms.env+" dB ground cover":"")+
-    ". Ground elevation: "+esc(an)+" "+Math.round(H[0])+" m, "+esc(bn)+" "+Math.round(H[n])+" m."+
-    (r.adhoc?" The far end uses the coverage radio settings ("+hDisp(ms.rxh)+" "+ms.hu+", "+ms.rxp+" W).":" Uses each station's own height, power, gain, cable loss and sensitivity; the weaker direction is shown.")+"</span>";
+    ". Ground elevation: "+esc(an)+" "+elTxt(H[0])+", "+esc(bn)+" "+elTxt(H[n])+"."+
+    (r.adhoc?" The far end uses the coverage radio settings ("+hTxt(ms.rxh)+", "+ms.rxp+" W).":" Uses each station's own height, power, gain, cable loss and sensitivity; the weaker direction is shown.")+"</span>";
   lastLink=r;drawProfile(r);
   if(!quiet)$("linkt").scrollIntoView({block:"nearest",behavior:"smooth"});
 }
 function adhocCheck(ll){
   var st=selSt();if(!st){addStation(ll);return}
   var D=gdist(st.ll,ll);
-  if(D>250000){stMsg("That point is "+(D/1000).toFixed(0)+" km from "+lab(st)+". Link checks work up to 250 km.");return}
+  if(D>250000){stMsg("That point is "+dist1(D)+" from "+lab(st)+". Link checks work up to "+rTxt(250)+".");return}
   if(!chkM){
     chkL=L.polyline([st.ll,ll],{className:"chkline",weight:2,dashArray:"6 6",interactive:false}).addTo(map);
     chkM=L.marker(ll,{interactive:false,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin qpin">?</div>'})}).addTo(map);
@@ -1197,8 +1234,8 @@ function drawProfile(o){
   var pad=(hi-lo)*.08+2;lo-=pad;hi+=pad;
   var L0=34,R0=6,T0=8,B0=18,sx=function(x){return L0+(W-L0-R0)*x/D},sy=function(h){return T0+(Hh-T0-B0)*(1-(h-lo)/(hi-lo))};
   g.font="10px system-ui,sans-serif";g.fillStyle=dim;g.strokeStyle=line;g.lineWidth=1;
-  for(var t=0;t<=2;t++){var hv=lo+(hi-lo)*t/2;g.fillText(Math.round(hv)+"",2,sy(hv)+3);g.beginPath();g.moveTo(L0,sy(hv));g.lineTo(W-R0,sy(hv));g.stroke()}
-  g.fillText("0",L0,Hh-4);var dk=(D/1000).toFixed(1)+" km";g.fillText(dk,W-R0-g.measureText(dk).width,Hh-4);
+  for(var t=0;t<=2;t++){var hv=lo+(hi-lo)*t/2;g.fillText(String(imp()?Math.round(hv/FT):Math.round(hv)),2,sy(hv)+3);g.beginPath();g.moveTo(L0,sy(hv));g.lineTo(W-R0,sy(hv));g.stroke()}
+  g.fillText("0",L0,Hh-4);var dk=dist1(D);g.fillText(dk,W-R0-g.measureText(dk).width,Hh-4);
   g.beginPath();g.moveTo(sx(0),sy(lo));for(i=0;i<=n;i++)g.lineTo(sx(X[i]),sy(T[i]));g.lineTo(sx(D),sy(lo));g.closePath();
   g.globalAlpha=.45;g.fillStyle=dim;g.fill();g.globalAlpha=1;g.strokeStyle=dim;g.lineWidth=1.5;g.stroke();
   g.setLineDash([4,4]);g.strokeStyle=fg;g.lineWidth=1;
@@ -1281,8 +1318,8 @@ function runCov(){
   })();
 }
 function covSummary(fails){
-  var sh=shownCovs(),t=sh.map(function(o){return lab(o.st)+" "+o.C.pct+"% (to "+(o.C.reach/1000).toFixed(1)+" km)"}).join(", ");
-  t=t?"Area covered within "+ms.r+" km: "+t+".":"";
+  var sh=shownCovs(),t=sh.map(function(o){return lab(o.st)+" "+o.C.pct+"% (to "+dist1(o.C.reach)+")"}).join(", ");
+  t=t?"Area covered within "+rTxt(ms.r)+": "+t+".":"";
   if(fails&&fails.length)t+=" Could not download terrain for "+fails.join(", ")+". Check your internet connection.";
   if(sh.some(function(o){return o.C.partial}))t+=" Some terrain tiles failed to load, so parts may be wrong.";
   covMsg(t||"Nothing to show.");
@@ -1341,7 +1378,7 @@ function renderLegend(sh){
   function row(sw,text){var d=document.createElement("div");d.className="lgr";if(sw)d.appendChild(sw);var s=document.createElement("span");s.textContent=text;d.appendChild(s);box.appendChild(d)}
   function chip(c){var s=document.createElement("span");s.className="k";s.style.background="rgb("+c+")";return s}
   if(!sh.length){row(null,"No coverage on the map yet.");return}
-  if(ms.cv==="each"){sh.forEach(function(o){row(swatch(o.st),lab(o.st)+" · "+o.C.pct+"% of its "+ms.r+" km circle")})}
+  if(ms.cv==="each"){sh.forEach(function(o){row(swatch(o.st),lab(o.st)+" · "+o.C.pct+"% of its "+rTxt(ms.r)+" circle")})}
   else if(ms.cv==="count"){
     var pal=night?CNTN:CNT,N=sh.length;
     for(var i=1;i<=Math.min(N,5);i++)row(chip(pal[i-1]),i===N?"All "+N+" ticked stations":i===5?"5 or more stations":i+" station"+(i>1?"s":""));
@@ -1366,8 +1403,8 @@ function barsTxt(v){var n=ccls(v)<4?CB[ccls(v)][2]:0;return"▮▮▮▮".slice(
 function cellWord(v){var c=ccls(v);return c<4?CB[c][1]+", "+CB[c][2]+" bar"+(CB[c][2]>1?"s":""):"No service likely"}
 function cellMsg(h){$("cellmsg").innerHTML=h}
 function cellProg(f){$("cellpb").style.width=Math.round(f*100)+"%"}
-function readCell(){ms.cband=+$("cband").value||750;ms.cr=num("cr",10,2,30);ms.cm=num("cm",2,0.5,5);ms.con=$("con").checked;msave()}
-function fillCell(){$("cband").value=ms.cband;$("cr").value=ms.cr;$("cm").value=ms.cm;$("con").checked=ms.con;if(ms.cspot)$("cellspot").textContent=mgrs(ms.cspot[0],ms.cspot[1])[0]}
+function readCell(){ms.cband=+$("cband").value||750;ms.cr=kmRead("cr",ms.cr,2,30);ms.cm=kmRead("cm",ms.cm,0.5,5);ms.con=$("con").checked;msave()}
+function fillCell(){$("cband").value=ms.cband;$("cr").value=kmDisp(ms.cr);$("cm").value=kmDisp(ms.cm);$("con").checked=ms.con;if(ms.cspot)$("cellspot").textContent=mgrs(ms.cspot[0],ms.cspot[1])[0]}
 ["cband","cr","cm"].forEach(function(id){$(id).addEventListener("change",readCell)});
 $("con").onchange=function(){readCell();paintCell()};
 function setCellSpot(ll){
@@ -1432,11 +1469,11 @@ function cellFind(){
   var spot=ms.cspot;if(!spot){cellMsg("Pick a spot first: set tapping to Cell signal and tap the map, or use the selected station.");return}
   cellClear(false);
   var id=++cellRun,R=ms.cr*1000,mR=ms.cm*1000;
-  $("cellgo").disabled=true;cellProg(0.03);cellMsg("Looking up cell towers within "+ms.cr+" km…");
+  $("cellgo").disabled=true;cellProg(0.03);cellMsg("Looking up cell towers within "+rTxt(ms.cr)+"…");
   overpass(towerQuery(spot,R)).then(function(j){
     if(id!==cellRun)return;
     var T=parseTowers(j,spot);
-    if(!T.length){$("cellgo").disabled=false;cellProg(0);cellMsg("No cell towers or masts are mapped in OpenStreetMap within "+ms.cr+" km of this spot. Try a larger search radius. If there's a tower you know about, add it as a station and use Checks a link to test it.");return}
+    if(!T.length){$("cellgo").disabled=false;cellProg(0);cellMsg("No cell towers or masts are mapped in OpenStreetMap within "+rTxt(ms.cr)+" of this spot. Try a larger search radius. If there's a tower you know about, add it as a station and use Checks a link to test it.");return}
     drawTowers(T);
     cellMsg("Found "+T.length+" tower"+(T.length>1?"s":"")+". Loading terrain…");cellProg(0.12);
     var b=bbox(spot,mR);
@@ -1457,7 +1494,7 @@ function drawTowers(T){
   if(TWG)map.removeLayer(TWG);TWG=L.layerGroup().addTo(map);
   T.forEach(function(t){
     t.m=L.marker(t.ll,{icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="twr'+(t.conf?"":" unc")+'">&#x1F4F6;&#xFE0E;</div>'}),keyboard:false}).addTo(TWG);
-    t.m.bindTooltip(esc(t.op)+(t.conf?"":" (not confirmed as cellular)")+"<br>"+(t.D/1000).toFixed(1)+" km "+brgTxt(t.brg)+" from spot · antenna ~"+Math.round(t.h)+" m"+(t.hTag?"":" (assumed)"));
+    t.m.bindTooltip(esc(t.op)+(t.conf?"":" (not confirmed as cellular)")+"<br>"+dist1(t.D)+" "+brgTxt(t.brg)+" from spot · antenna ~"+elTxt(t.h)+(t.hTag?"":" (assumed)"));
   });
 }
 function cellCompute(T,spot,z,id,mR,partial){
@@ -1491,15 +1528,10 @@ function cellCompute(T,spot,z,id,mR,partial){
       var la=b.s+(b.n-b.s)*(Math.floor(q/N)+.5)/N,lo=b.w+(b.e-b.w)*(q%N+.5)/N,d=gdist(spot,[la,lo]);
       if(d<bd){bd=d;bk=q}
     }
-    var h="At this spot: <b>"+cellWord(best.v)+"</b>, about <b>"+(best.v<-130?"below -130":best.v.toFixed(0))+" dBm</b>, best from "+esc(best.op)+(best.conf?"":" (mast not confirmed as cellular)")+" "+(best.D/1000).toFixed(1)+" km "+brgTxt(best.brg)+".";
-    if(bk>=0){
-      var bll=[b.s+(b.n-b.s)*(Math.floor(bk/N)+.5)/N,b.w+(b.e-b.w)*(bk%N+.5)/N];
-      h+="<br>Better signal nearby: <b>"+CB[bc][1]+"</b> about <b>"+distTxt(bd)+" "+brgTxt(gbear(spot,bll))+"</b> ("+Math.round(gbear(spot,bll)*6400/360)%6400+" mils) at "+mgrs(bll[0],bll[1])[0]+".";
-      cellBestM=L.marker(bll,{interactive:false,zIndexOffset:850,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin bpin">Better</div>'})}).addTo(map);
-    }else if(sc<4)h+="<br>No better spot within "+ms.cm+" km.";
-    else h+="<br>No usable signal expected within "+ms.cm+" km. Higher ground or a different band may help.";
-    if(partial)h+="<br><span class=\"sub\">Some terrain tiles failed to load, so parts may be wrong.</span>";
-    cellMsg(h);
+    var bll=bk>=0?[b.s+(b.n-b.s)*(Math.floor(bk/N)+.5)/N,b.w+(b.e-b.w)*(bk%N+.5)/N]:null;
+    if(bll)cellBestM=L.marker(bll,{interactive:false,zIndexOffset:850,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin bpin">Better</div>'})}).addTo(map);
+    CELL.sum={best:best,sc:sc,bc:bc,bd:bd,bll:bll,partial:partial};
+    cellMsg(cellSummary());
     cellLine=L.polyline([spot,best.ll],{className:"cellline",weight:2.5,dashArray:"4 6",interactive:false}).addTo(map);
     Array.prototype.forEach.call(document.querySelectorAll(".twr"),function(e){e.classList.remove("best")});
     if(best.m&&best.m.getElement()){var be=best.m.getElement().querySelector(".twr");if(be)be.classList.add("best")}
@@ -1507,13 +1539,22 @@ function cellCompute(T,spot,z,id,mR,partial){
     map.fitBounds(L.latLngBounds([[b.s,b.w],[b.n,b.e]]).extend(best.ll),{padding:[30,30],maxZoom:15});
   })();
 }
+function cellSummary(){
+  var q=CELL.sum,best=q.best,spot=CELL.spot;
+  var h="At this spot: <b>"+cellWord(best.v)+"</b>, about <b>"+(best.v<-130?"below -130":best.v.toFixed(0))+" dBm</b>, best from "+esc(best.op)+(best.conf?"":" (mast not confirmed as cellular)")+" "+dist1(best.D)+" "+brgTxt(best.brg)+".";
+  if(q.bll)h+="<br>Better signal nearby: <b>"+CB[q.bc][1]+"</b> about <b>"+distTxt(q.bd)+" "+brgTxt(gbear(spot,q.bll))+"</b> ("+Math.round(gbear(spot,q.bll)*6400/360)%6400+" mils) at "+mgrs(q.bll[0],q.bll[1])[0]+".";
+  else if(q.sc<4)h+="<br>No better spot within "+rTxt(ms.cm)+".";
+  else h+="<br>No usable signal expected within "+rTxt(ms.cm)+". Higher ground or a different band may help.";
+  if(q.partial)h+="<br><span class=\"sub\">Some terrain tiles failed to load, so parts may be wrong.</span>";
+  return h;
+}
 function renderTowers(T){
   var box=$("cellres");box.innerHTML="";
   T.forEach(function(t){
     var row=document.createElement("button");row.type="button";row.className="lkrow";
     row.innerHTML='<span class="bars"></span><span class="lkn"></span><span class="lkd num"></span><span class="lkm num"></span>';
     row.children[0].textContent=barsTxt(t.v);row.children[1].textContent=t.op+(t.conf?"":" ?");
-    row.children[2].textContent=(t.D/1000).toFixed(1)+" km "+brgTxt(t.brg);row.children[3].textContent=t.v<-130?"< -130 dBm":t.v.toFixed(0)+" dBm";
+    row.children[2].textContent=dist1(t.D)+" "+brgTxt(t.brg);row.children[3].textContent=t.v<-130?"< -130 dBm":t.v.toFixed(0)+" dBm";
     row.title=cellWord(t.v)+". "+losTxt(t.los)+(t.conf?"":". Not confirmed as a cell tower in OpenStreetMap.");
     row.onclick=function(){map.panTo(t.ll);t.m.openTooltip()};
     box.appendChild(row);
@@ -1555,15 +1596,15 @@ function svMsg(h){$("svmsg").innerHTML=h}
 function svProg(f){$("svpb").style.width=Math.round(f*100)+"%"}
 function svFill(){
   var s=svState();
-  $("svr").value=s.r;$("svgoal").value=s.goal;$("svh").value=hDisp(s.h);$("svp").value=s.p;$("svgn").value=s.g;$("svre").value=s.re;
+  $("svr").value=kmDisp(s.r);$("svgoal").value=s.goal;$("svh").value=hDisp(s.h);$("svp").value=s.p;$("svgn").value=s.g;$("svre").value=kmDisp(s.re);
   $("svsl").value=s.sl;$("svtr").value=hDisp(s.tr);$("svbu").checked=s.bu;$("svlc").checked=s.lc;
   $("svgoalhelp").textContent=SVGOAL[s.goal];
   $("svc").textContent=s.c?mgrs(s.c[0],s.c[1])[0]:"Not set";
 }
 function svRead(){
-  var s=svState(),u=ms.hu==="ft"?FT:1;
-  s.r=num("svr",2,0.2,10);s.goal=$("svgoal").value;s.h=hRead("svh",2);s.p=num("svp",5,0.001,10000);s.g=num("svgn",0,-20,40);
-  s.re=num("svre",8,1,20);s.sl=num("svsl",25,2,100);s.tr=Math.max(0,Math.min(60,num("svtr",15/u,0,200)*u));s.bu=$("svbu").checked;s.lc=$("svlc").checked;
+  var s=svState();
+  s.r=kmRead("svr",s.r,0.2,10);s.goal=$("svgoal").value;s.h=hRead("svh",s.h);s.p=num("svp",5,0.001,10000);s.g=num("svgn",0,-20,40);
+  s.re=kmRead("svre",s.re,1,20);s.sl=num("svsl",25,2,100);s.tr=Math.min(60,hRead("svtr",s.tr));s.bu=$("svbu").checked;s.lc=$("svlc").checked;
   $("svgoalhelp").textContent=SVGOAL[s.goal];msave();
 }
 ["svr","svgoal","svh","svp","svgn","svre","svsl","svtr","svbu"].forEach(function(id){$(id).addEventListener("change",function(){svRead();if(id==="svr")svDrawArea()})});
@@ -1804,24 +1845,29 @@ function svDesc(c,stations,useLinks,s){
 function svFinish(s,cand,ctr,stations,useLinks,lcNote){
   $("svrun").disabled=false;svProg(1);
   var list=cand.filter(function(c){return!c.centre}).sort(function(a,b){return b.score-a.score});
-  var top=list.slice(0,5);SV={top:top,ctr:ctr,all:list};
+  var top=list.slice(0,5);SV={top:top,ctr:ctr,all:list,ctx:{s:JSON.parse(JSON.stringify(s)),stations:stations,useLinks:useLinks,lcNote:lcNote}};
   // every tested spot as a dot, coloured by how it ranked
   var n=list.length;
   list.forEach(function(c,i){
     var q=n>1?i/(n-1):0,cls=q<.2?0:q<.5?1:q<.8?2:3;
-    L.circleMarker(c.ll,{radius:5,weight:1,className:"svdot svd"+cls,fillOpacity:.9}).bindTooltip(mgrs(c.ll[0],c.ll[1])[0]+"<br>"+Math.round(c.h)+" m · "+LCN[c.lc]+"<br>"+svDesc(c,stations,useLinks,s)).addTo(svG);
+    L.circleMarker(c.ll,{radius:5,weight:1,className:"svdot svd"+cls,fillOpacity:.9}).bindTooltip(function(){return mgrs(c.ll[0],c.ll[1])[0]+"<br>"+elTxt(c.h)+" · "+LCN[c.lc]+"<br>"+svDesc(c,stations,useLinks,s)}).addTo(svG);
   });
   top.forEach(function(c,i){
     c.mk=L.marker(c.ll,{zIndexOffset:1200-i,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin svpin">#'+(i+1)+'</div>'})}).addTo(svG);
     c.mk.on("click",function(){svFocus(i)});
   });
+  svRender();
+  map.fitBounds(L.latLng(s.c).toBounds(s.r*2200));
+}
+function svRender(){
+  var top=SV.top,ctr=SV.ctr,x=SV.ctx,s=x.s,stations=x.stations,useLinks=x.useLinks,lcNote=x.lcNote;
   var box=$("svres");box.innerHTML="";
   top.forEach(function(c,i){
     var row=document.createElement("div");row.className="svrow";
     row.innerHTML='<div class="svh"><b>#'+(i+1)+'</b> <span class="num"></span> <span class="sub svlf"></span></div><div class="sub svd"></div><div class="bar" style="margin-top:6px"><button class="btn sm" type="button">Show</button><button class="btn sm" type="button">Add as station</button><button class="btn sm" type="button" aria-expanded="false">Site details</button></div><div class="site svsite" hidden></div>';
     siteTerrain(c.ll).then(function(T){if(T)row.querySelector(".svlf").textContent=landform(T)[0]});
     row.querySelector(".num").textContent=mgrs(c.ll[0],c.ll[1])[0];
-    row.querySelector(".svd").textContent=svDesc(c,stations,useLinks,s)+" · "+Math.round(c.h)+" m elevation · "+LCN[c.lc]+" · slope "+Math.round(c.slope)+"% · "+distTxt(gdist(s.c,c.ll))+" "+brgTxt(gbear(s.c,c.ll))+" from centre";
+    row.querySelector(".svd").textContent=svDesc(c,stations,useLinks,s)+" · "+elTxt(c.h)+" elevation · "+LCN[c.lc]+" · slope "+Math.round(c.slope)+"% · "+distTxt(gdist(s.c,c.ll))+" "+brgTxt(gbear(s.c,c.ll))+" from centre";
     var bt=row.querySelectorAll("button");
     bt[0].onclick=function(){svFocus(i)};
     bt[2].onclick=function(){var d=row.querySelector(".svsite"),o=d.hidden;d.hidden=!o;bt[2].setAttribute("aria-expanded",o);bt[2].textContent=o?"Hide details":"Site details";if(o)describeInto(d,c.ll,s.h,true)};
@@ -1842,7 +1888,6 @@ function svFinish(s,cand,ctr,stations,useLinks,lcNote){
     var d=document.createElement("div");d.className="lgr";var k=document.createElement("span");k.className=i?"k dot "+x[0]:"k "+x[0];d.appendChild(k);d.appendChild(document.createTextNode(x[2]));lg.appendChild(d);
   });
   if(LCR&&s.lc)["Trees","Built-up or buildings","Water"].forEach(function(t,i){var d=document.createElement("div");d.className="lgr";var k=document.createElement("span");k.className="k";var c=(night?LCCN:LCC)[[1,3,4][i]];k.style.background="rgba("+c[0]+","+c[1]+","+c[2]+",.8)";d.appendChild(k);d.appendChild(document.createTextNode(t+" (land cover)"));lg.appendChild(d)});
-  map.fitBounds(L.latLng(s.c).toBounds(s.r*2200));
 }
 function svFocus(i){
   if(!SV||!SV.top[i])return;var c=SV.top[i];
@@ -1856,8 +1901,8 @@ function svFocus(i){
    ===================================================================== */
 var STC={},SOC={};
 function llKey(ll){return ll[0].toFixed(5)+","+ll[1].toFixed(5)}
-function ftTxt(m){return Math.round(m)+" m ("+Math.round(m/FT)+" ft)"}
-function hTxt(m){return ms.hu==="ft"?Math.round(m/FT)+" ft":(Math.round(m*10)/10)+" m"}
+function ftTxt(m){return imp()?Math.round(m/FT)+" ft ("+Math.round(m)+" m)":Math.round(m)+" m ("+Math.round(m/FT)+" ft)"}
+function hTxt(m){return imp()?Math.round(m/FT)+" ft":(Math.round(m*10)/10)+" m"}
 var DIR16=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
 function dirTxt(b){return DIR16[Math.round(((b%360)+360)%360/22.5)%16]}
 /* Terrain around a spot. Resolves to data; horizon is worked out per antenna height. */
@@ -1960,22 +2005,22 @@ function coverWord(t){
   return null;
 }
 /* Short terrain-only line for lists: "182 m · Hilltop" */
-function siteShort(T){return T?ftTxt(T.e0).replace(/ \(.*\)/,"")+" · "+landform(T)[0]:""}
+function siteShort(T){return T?elTxt(T.e0)+" · "+landform(T)[0]:""}
 /* Full description as HTML. */
 function siteHTML(T,O,agl,ll){
   if(!T)return"Terrain data could not be loaded, so the site can't be described. Check your internet connection.";
   var lf=landform(T),h=[];
   h.push("<b>Ground</b> "+ftTxt(T.e0)+" · antenna top "+ftTxt(T.e0+agl)+" ("+hTxt(agl)+" mast)");
   h.push("<b>Terrain</b> "+lf[0]+", "+slopeTxt(T.slope)+" ("+Math.round(T.slope)+"%)"+(T.slope>=3?" facing "+dirTxt(T.aspect):"")+". "+
-    (Math.abs(T.t1k)<3&&T.e0-T.lo<6?"About level with the ground around it. ":(T.t1k>=0?Math.round(T.t1k)+" m above":Math.round(-T.t1k)+" m below")+" the average ground within 1 km; "+Math.round(T.e0-T.lo)+" m above the lowest. ")+lf[1].charAt(0).toUpperCase()+lf[1].slice(1)+".");
+    (Math.abs(T.t1k)<3&&T.e0-T.lo<6?"About level with the ground around it. ":(T.t1k>=0?elTxt(T.t1k)+" above":elTxt(-T.t1k)+" below")+" the average ground within "+rTxt(1)+"; "+elTxt(T.e0-T.lo)+" above the lowest. ")+lf[1].charAt(0).toUpperCase()+lf[1].slice(1)+".");
   var hz=horizon(T,agl),open=groupDirs(hz,false),blk=hz.filter(function(d){return d.blk});
-  if(!blk.length)h.push("<b>Horizon</b> Clear all round to 5 km.");
+  if(!blk.length)h.push("<b>Horizon</b> Clear all round to "+rTxt(5)+".");
   else{
     var worst=blk.reduce(function(a,b){return b.ang>a.ang?b:a});
     h.push("<b>Horizon</b> "+(blk.length===16?"Terrain rises above the antenna in every direction":blk.length<=8?"Blocked to "+groupDirs(hz,true).join(", ")+"; clear in all other directions":"Clear only to "+open.join(", ")+"; blocked elsewhere")+
       " (highest: "+worst.ang.toFixed(1)+"° up, "+distTxt(worst.d)+" "+DIR16[Math.round(worst.b/22.5)%16]+").");
   }
-  if(T.hi.h-T.e0>8)h.push("<b>Higher ground</b> "+ftTxt(T.hi.h)+" about "+distTxt(T.hi.d)+" "+dirTxt(T.hi.b)+" (+"+Math.round(T.hi.h-T.e0)+" m).");
+  if(T.hi.h-T.e0>8)h.push("<b>Higher ground</b> "+ftTxt(T.hi.h)+" about "+distTxt(T.hi.d)+" "+dirTxt(T.hi.b)+" (+"+elTxt(T.hi.h-T.e0)+").");
   if(O===undefined)h.push("<span class=\"sub\">Looking up land cover and roads…</span>");
   else if(!O)h.push("<span class=\"sub\">Land cover and roads could not be loaded from OpenStreetMap.</span>");
   else{
@@ -1986,7 +2031,7 @@ function siteHTML(T,O,agl,ll){
     h.push("<b>Land cover</b> "+cv.charAt(0).toUpperCase()+cv.slice(1)+"."+note);
     var seen={},acc=[];
     O.roads.forEach(function(r){if(r.k&&!seen[r.k]&&acc.length<3){seen[r.k]=1;acc.push(r.k+(r.name?" ("+esc(r.name)+")":"")+" "+distTxt(r.d)+" "+dirTxt(r.b))}});
-    h.push("<b>Access</b> "+(acc.length?"Nearest "+acc.join("; "):"No roads or tracks mapped within 1.5 km")+".");
+    h.push("<b>Access</b> "+(acc.length?"Nearest "+acc.join("; "):"No roads or tracks mapped within "+rTxt(1.5))+".");
     if(O.place)h.push("<b>Area</b> "+esc(O.place)+".");
   }
   return h.join("<br>");

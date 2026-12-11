@@ -1,6 +1,6 @@
 # raf-time
 
-Zulu and local time, Julian date, location in MGRS and other formats, plus a map tab with satellite, topo and street views, a multi-station radio planner (link checks between every pair of stations, coverage maps with overlap views) a cell phone signal estimator, and a survey tab that ranks spots within a radius for setting up a station.
+Metric or imperial units throughout. Zulu and local time, Julian date, location in MGRS and other formats, plus a map tab with satellite, topo and street views, a multi-station radio planner (link checks between every pair of stations, coverage maps with overlap views) a cell phone signal estimator, and a survey tab that ranks spots within a radius for setting up a station.
 
 ## Files to upload
 `index.html`, `sw.js`, `manifest.webmanifest`, `leaflet.js`, `leaflet.css`, and the four icons.
