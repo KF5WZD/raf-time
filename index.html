@@ -208,7 +208,7 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
 a.btn{text-decoration:none}
 .flarea{stroke:#7fd3ff}
 .acf{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:2px;pointer-events:auto;cursor:pointer}
-.acr{display:block;width:22px;height:22px;line-height:0}
+.acr{display:block;width:22px;height:22px;line-height:0;flex:none}
 .acr svg{fill:currentColor;stroke:#000;stroke-width:1}
 .acl{font:700 10px/1 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:2px 4px;border-radius:4px;white-space:nowrap;transform:translateX(12px);position:absolute;left:8px}
 .acf.sel .acr{filter:drop-shadow(0 0 4px #fff)}
@@ -531,6 +531,9 @@ html[data-night="1"] #map.simplemap{background:#000}
         <option value="arrdep">Arriving and departing</option>
         <option value="low10">Below 10,000 ft</option>
         <option value="low3">Below 3,000 ft</option>
+        <option value="airliner">Airliners and cargo</option>
+        <option value="heli">Helicopters</option>
+        <option value="private">Business and private</option>
         <option value="mil">Military only</option>
         <option value="ground">On the ground</option>
       </select></label>
@@ -551,7 +554,7 @@ html[data-night="1"] #map.simplemap{background:#000}
     <div id="fllist" class="links"></div>
    </section>
 
-   <p class="sub" style="margin:0 4px">Live positions come from the open ADS-B networks adsb.lol (ODbL), adsb.fi, airplanes.live and, as a last resort, OpenSky Network (updated every 60 seconds), so you only see aircraft that broadcast ADS-B and are heard by a volunteer receiver. Many military and some private aircraft don't broadcast, or hide their identity. Arriving and departing are worked out from each aircraft's climb or descent and whether it's heading toward or away from the centre. Routes come from a community callsign database and can be wrong. Updating sends the area's location to these services.</p>
+   <p class="sub" style="margin:0 4px">Live positions come from the open ADS-B networks adsb.lol (ODbL), adsb.fi, airplanes.live and, as a last resort, OpenSky Network (updated every 60 seconds), so you only see aircraft that broadcast ADS-B and are heard by a volunteer receiver. Many military and some private aircraft don't broadcast, or hide their identity. Arriving and departing are worked out from each aircraft's climb or descent and whether it's heading toward or away from the centre. Routes come from a community callsign database and can be wrong. Aircraft kind and size are worked out from the ICAO type code (type list via tar1090-db/Mictronics) and the aircraft's ADS-B category. Updating sends the area's location to these services.</p>
   </div>
  </div>
 </div>
@@ -2409,6 +2412,7 @@ function flDrawArea(){
 function flShow(on){
   if(!map)return;if(!flG)flG=L.layerGroup();
   if(on){
+    loadTypes();
     if(!map.hasLayer(flG))flG.addTo(map);
     if(!flState().c){
       var c=pos?[pos.latitude,pos.longitude]:[map.getCenter().lat,map.getCenter().lng];
@@ -2478,7 +2482,7 @@ function flFetch(){
       var hex=r.hex||"",gnd=r.alt_baro==="ground",alt=gnd?0:(typeof r.alt_baro==="number"?r.alt_baro:(r.alt_geom||0));
       var a=FLT[hex]||(FLT[hex]={hex:hex,trail:[]});
       a.lat=r.lat;a.lon=r.lon;a.gnd=gnd;a.alt=alt;a.gs=r.gs;a.trk=r.track!=null?r.track:r.true_heading;a.vr=r.baro_rate!=null?r.baro_rate:r.geom_rate;
-      a.cs=(r.flight||"").trim();a.reg=r.r||"";a.type=r.t||"";a.desc=r.desc||"";a.sq=r.squawk||"";a.cat=r.category||"";a.op=r.ownOp||"";
+      a.cs=(r.flight||"").trim();a.reg=r.r||"";a.type=r.t||"";a.desc=r.desc||"";a.sq=r.squawk||"";a.cat=r.category||"";a.op=r.ownOp||"";a.yr=r.year||"";
       a.mil=!!((r.dbFlags||0)&1);a.emg=(r.emergency&&r.emergency!=="none")||/^(7500|7600|7700)$/.test(a.sq);
       a.D=gdist(s.c,[a.lat,a.lon]);a.brg=gbear(s.c,[a.lat,a.lon]);a.st=flClass(a,s.c);a.t=now;a.miss=0;
       var lp=a.trail[a.trail.length-1];if(!lp||gdist(lp,[a.lat,a.lon])>150){a.trail.push([a.lat,a.lon]);if(a.trail.length>40)a.trail.shift()}
@@ -2495,6 +2499,10 @@ function flFetch(){
 function flDrop(h){var a=FLT[h];if(!a)return;if(flG){if(a.m)flG.removeLayer(a.m);if(a.pl)flG.removeLayer(a.pl)}delete FLT[h];if(flSel===h){flSel=null;$("fldett").hidden=true}}
 function flPass(a){
   var f=flState().flt;
+  if(f==="airliner"||f==="heli"||f==="private"){var K=acKind(a);if(a.emg)return true;
+    if(f==="heli")return K.heli;
+    if(f==="airliner")return/Airliner|Regional|Cargo/.test(K.short);
+    return!a.mil&&/Biz jet|Turboprop|Light/.test(K.short);}
   return f==="all"||(f==="arrdep"&&(a.st==="arr"||a.st==="dep"))||(f==="low10"&&!a.gnd&&a.alt<10000)||(f==="low3"&&!a.gnd&&a.alt<3000)||(f==="mil"&&a.mil)||(f==="ground"&&a.gnd)||a.emg;
 }
 function altTxt(a){if(a.gnd)return"on the ground";var ft=Math.round(a.alt/100)*100;return imp()?ft.toLocaleString()+" ft":Math.round(ft*FT/10)*10+" m ("+ft.toLocaleString()+" ft)"}
@@ -2510,7 +2518,7 @@ function flRender(){
     var show=flPass(a)&&!(TRK&&TRK.hex===a.hex),cls="acf fl-"+(a.emg?"emg":a.st)+(a.hex===flSel?" sel":"");
     if(show){
       list.push(a);
-      var html='<div class="'+cls+'"><span class="acr" style="transform:rotate('+(a.trk||0)+'deg)">'+PLANE+'</span>'+(label||a.hex===flSel?'<span class="acl">'+esc(flName(a))+(a.gnd?"":" "+Math.round(a.alt/100))+'</span>':"")+'</div>';
+      var K=acKind(a),html='<div class="'+cls+'">'+acIcon(a,K)+(label||a.hex===flSel?'<span class="acl">'+esc(flName(a))+(a.gnd?"":" "+Math.round(a.alt/100))+'</span>':"")+'</div>';
       var icon=L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:html});
       if(!a.m){a.m=L.marker([a.lat,a.lon],{icon:icon,keyboard:false,zIndexOffset:a.emg?2000:500}).addTo(flG);(function(hh){a.m.on("click",function(){flSelect(hh)})})(a.hex)}
       else{a.m.setLatLng([a.lat,a.lon]);a.m.setIcon(icon);if(!flG.hasLayer(a.m))a.m.addTo(flG)}
@@ -2525,10 +2533,10 @@ function flRender(){
   list.slice(0,80).forEach(function(a){
     var row=document.createElement("button");row.type="button";row.className="lkrow"+(a.hex===flSel?" on":"");
     row.innerHTML='<span class="bd fbd fl-'+(a.emg?"emg":a.st)+'"></span><span class="lkn"></span><span class="lkd num"></span><span class="lkm num"></span>';
-    row.children[1].textContent=flName(a)+(a.type?" · "+a.type:"");
+    var K=acKind(a);row.children[1].textContent=flName(a)+(K.short?" · "+K.short:"")+(a.type?" · "+a.type:"");
     row.children[2].textContent=dist1(a.D)+" "+brgTxt(a.brg);
     row.children[3].textContent=a.gnd?"GND":"FL"+String(Math.max(0,Math.round(a.alt/100))).padStart(3,"0");
-    row.title=(a.emg?FLST.emg+". ":"")+FLST[a.st]+", "+altTxt(a)+", "+vrTxt(a.vr);
+    row.title=(a.emg?FLST.emg+". ":"")+K.role+(K.model?", "+K.model:"")+". "+FLST[a.st]+", "+altTxt(a)+", "+vrTxt(a.vr);
     row.onclick=function(){flSelect(a.hex,true)};
     box.appendChild(row);
   });
@@ -2555,7 +2563,7 @@ function flDetail(){
   h.push("<b>Status</b> "+FLST[a.st]+" · "+altTxt(a)+" · "+vrTxt(a.vr));
   h.push("<b>Speed</b> "+spdTxt(a.gs)+" · heading "+(a.trk!=null?brgTxt(a.trk):"—"));
   h.push("<b>Position</b> "+mgrs(a.lat,a.lon)[0]+" · "+distTxt(a.D)+" "+brgTxt(a.brg)+" from the centre");
-  h.push("<b>Aircraft</b> "+esc([a.desc||a.type,a.reg].filter(Boolean).join(" · ")||"Type not known")+(a.mil?" · military":"")+(a.op?" · "+esc(a.op):""));
+  acLines(a).forEach(function(x){h.push(x)});
   h.push("<b>Codes</b> Callsign "+esc(a.cs||"—")+" · ICAO hex "+esc(a.hex.toUpperCase())+" · squawk "+esc(a.sq||"—"));
   if(a.route)h.push("<b>Route</b> "+esc(a.route)+" <span class=\"sub\">(from the callsign database, may be wrong)</span>");
   else if(a.cs&&!a.rtDone)h.push("<span class=\"sub\">Looking up route…</span>");
@@ -2687,14 +2695,14 @@ function trkUpdate(r,first){
   var a=T.a||{hex:r.hex,trail:[]};
   a.lat=r.lat;a.lon=r.lon;a.gnd=r.alt_baro==="ground";a.alt=a.gnd?0:(typeof r.alt_baro==="number"?r.alt_baro:(r.alt_geom||0));
   a.gs=r.gs;a.trk=r.track!=null?r.track:r.true_heading;a.vr=r.baro_rate!=null?r.baro_rate:r.geom_rate;
-  a.cs=(r.flight||"").trim();a.reg=r.r||"";a.type=r.t||"";a.desc=r.desc||"";a.sq=r.squawk||"";a.op=r.ownOp||"";
+  a.cs=(r.flight||"").trim();a.reg=r.r||"";a.type=r.t||"";a.desc=r.desc||"";a.sq=r.squawk||"";a.op=r.ownOp||"";a.cat=r.category||"";a.yr=r.year||"";
   a.mil=!!((r.dbFlags||0)&1);a.emg=(r.emergency&&r.emergency!=="none")||/^(7500|7600|7700)$/.test(a.sq);
   a.D=c?gdist(c,[a.lat,a.lon]):0;a.brg=c?gbear(c,[a.lat,a.lon]):0;a.st=c?flClass(a,c):"pass";
   var lp=a.trail[a.trail.length-1];if(!lp||gdist(lp,[a.lat,a.lon])>300){a.trail.push([a.lat,a.lon]);if(a.trail.length>300)a.trail.shift()}
   T.a=a;T.lost=0;T.err=false;T.seen=Date.now();
   if(!a.rtTried&&a.cs){a.rtTried=true;flRoute(a)}
   if(map&&flG){
-    var html='<div class="acf trk'+(a.emg?" fl-emg":"")+'"><span class="acr" style="transform:rotate('+(a.trk||0)+'deg)">'+PLANE+'</span><span class="acl">'+esc(a.cs||a.reg||a.hex.toUpperCase())+'</span></div>';
+    var html='<div class="acf trk'+(a.emg?" fl-emg":"")+'">'+acIcon(a,acKind(a))+'<span class="acl">'+esc(a.cs||a.reg||a.hex.toUpperCase())+'</span></div>';
     var icon=L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:html});
     if(!T.m)T.m=L.marker([a.lat,a.lon],{icon:icon,zIndexOffset:3000,keyboard:false}).addTo(flG);else{T.m.setLatLng([a.lat,a.lon]);T.m.setIcon(icon);if(!flG.hasLayer(T.m))T.m.addTo(flG)}
     if(a.trail.length>1){if(!T.pl)T.pl=L.polyline(a.trail,{className:"trkline",weight:3,interactive:false}).addTo(flG);else T.pl.setLatLngs(a.trail)}
@@ -2715,7 +2723,7 @@ function trkShow(){
   h.push("<b>Status</b> "+(a.gnd?"On the ground":altTxt(a)+" · "+vrTxt(a.vr)));
   h.push("<b>Speed</b> "+spdTxt(a.gs)+" · heading "+(a.trk!=null?brgTxt(a.trk):"—"));
   h.push("<b>Position</b> "+mgrs(a.lat,a.lon)[0]+(pos?" · "+dist1(gdist([pos.latitude,pos.longitude],[a.lat,a.lon]))+" "+brgTxt(gbear([pos.latitude,pos.longitude],[a.lat,a.lon]))+" from you":""));
-  h.push("<b>Aircraft</b> "+esc([a.desc||a.type,a.reg].filter(Boolean).join(" · ")||"Type not known")+" · code "+esc(a.hex.toUpperCase()));
+  acLines(a).forEach(function(x){h.push(x)});h.push("<b>Codes</b> Callsign "+esc(a.cs||"—")+" · ICAO hex "+esc(a.hex.toUpperCase())+" · squawk "+esc(a.sq||"—"));
   if(a.route)h.push("<b>Route</b> "+esc(a.route)+" <span class=\"sub\">(from the callsign database, may be wrong)</span>");
   else if(!a.rtDone)h.push("<span class=\"sub\">Looking up route…</span>");
   var age=Math.round((Date.now()-T.seen)/1000);
@@ -2744,6 +2752,89 @@ Array.prototype.forEach.call(document.querySelectorAll(".pane .tile"),function(t
   wrap.addEventListener("keydown",function(e){e.stopPropagation()});
   set(!!COL[key],true);
 });
+
+
+/* =====================================================================
+   AIRCRAFT KIND: what sort of aircraft, how big, make and model
+   Type table (aircraft-types.json): ICAO type designators (Doc 8643) via tar1090-db / Mictronics.
+   ===================================================================== */
+var TYPES=null,typesLoading=false;
+function loadTypes(){
+  if(TYPES||typesLoading)return;typesLoading=true;
+  fetch("aircraft-types.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){TYPES=j;typesLoading=false;if(flG)flRender();if(TRK)trkShow();if(flSel)flDetail()}).catch(function(){typesLoading=false});
+}
+var CARGO={FDX:1,UPS:1,GTI:1,CKS:1,ATN:1,ABX:1,PAC:1,AJT:1,KFS:1,CLX:1,CAO:1,BOX:1,GEC:1,MPH:1,NCA:1,ABW:1,AHK:1,SOO:1,WGN:1,MRA:1,CPZ:1,WIG:1,ASQ:1};
+var REGIONAL=/ERJ|CRJ|CL-600-2|ATR-|DHC-8|DASH 8|SAAB 340|SAAB 2000|EMBRAER EMB-1|DORNIER 328|BEECH 1900/;
+var SIZE={L:"light (under 7 t)",M:"medium (7–136 t)",H:"heavy (over 136 t)"};
+var ENG={P:"piston",T:"turboprop",J:"jet",E:"electric"};
+var CNT=["","single","twin","three","four","five","six","seven","eight"];
+var CATK={A1:["Light aircraft","L"],A2:["Small aircraft","M"],A3:["Large aircraft","M"],A4:["Large aircraft (757 class)","M"],A5:["Heavy aircraft","H"],A6:["High-performance aircraft","M"],A7:["Helicopter",""],B1:["Glider",""],B2:["Balloon or airship",""],B3:["Parachutist",""],B4:["Ultralight",""],B6:["Drone",""],B7:["Space vehicle",""],C1:["Emergency vehicle",""],C2:["Service vehicle",""],C3:["Ground obstruction",""]};
+/* "BOEING 737-800" -> "Boeing 737-800" */
+function tcase(s){return String(s||"").split(" ").map(function(w){var parts=w.split("-");return parts.map(function(x){return(parts.length>1?/^[A-Z]{3,}$/:/^[A-Z]{2,}$/).test(x)&&!/^(II|III|IV|ATR|EMB|ERJ|CRJ|DHC|MD|BAE|LLC|INC|USA|US)$/.test(x)?x.charAt(0)+x.slice(1).toLowerCase():x}).join("-")}).join(" ")}
+/* Show organisations by name; a private individual's name from the register is not shown. */
+var ORGW=/\b(INC|LLC|L L C|CORP|CORPORATION|CO|COMPANY|LTD|LP|LLP|PLC|TRUST|TRUSTEE|BANK|AIRLINES?|AIRWAYS|AIR|AVIATION|AERO|JETS?|FLIGHT|FLYING|CHARTER|LEASING|HOLDINGS|GROUP|PARTNERS|SERVICES|ENTERPRISES|INDUSTRIES|HELICOPTERS?|MEDICAL|HEALTH|HOSPITAL|UNIVERSITY|COLLEGE|SCHOOL|ACADEMY|COUNTY|STATE|CITY|DEPT|DEPARTMENT|POLICE|SHERIFF|PATROL|FIRE|UNITED STATES|U S|US|ARMY|NAVY|AIR FORCE|COAST GUARD|MARINE|NATIONAL GUARD|GOVERNMENT|FEDERAL|AUTHORITY|CLUB|ASSOCIATION|ASSN|FOUNDATION|CHURCH|MINISTRIES|NETJETS|FLEXJET)\b/;
+function opShow(op){op=String(op||"").trim();if(!op)return"";return ORGW.test(op.toUpperCase())?tcase(op):"Private owner"}
+function acKind(a){
+  var T=TYPES&&a.type?TYPES[a.type]:null,code=T?T[1]:"",wtc=T?T[2]:"",cat=a.cat||"",K={};
+  var body=code.charAt(0),n=+code.charAt(1)||0,eng=code.charAt(2);
+  K.model=T&&T[0]?tcase(T[0]):(a.desc?tcase(a.desc):"");
+  if(a.type)K.model=(K.model?K.model+" ":"")+"("+a.type+")";
+  if(!wtc||wtc==="-")wtc=cat==="A1"?"L":cat==="A5"?"H":(cat==="A2"||cat==="A3"||cat==="A4")?"M":"";
+  K.wtc=wtc;
+  var heli=body==="H"||body==="G"||cat==="A7";
+  K.heli=heli;
+  // engines, e.g. "twin-jet" or "twin-turbine helicopter"
+  var engTxt="";
+  if(n&&ENG[eng]){
+    if(heli)engTxt=(CNT[n]||n+"-engine")+"-"+(eng==="T"?"turbine":ENG[eng])+" helicopter";
+    else if(body==="R")engTxt=(CNT[n]||n)+"-engine tiltrotor";
+    else engTxt=(n===1?"single":CNT[n]||n)+(eng==="J"?"-jet":"-engine "+ENG[eng]);
+    if(body==="S")engTxt+=" seaplane";else if(body==="A")engTxt+=" amphibian";
+  }
+  K.build=[engTxt,SIZE[wtc]].filter(Boolean).join(", ");
+  // role
+  var pre=(a.cs||"").slice(0,3),isLine=/^[A-Z]{3}\d/.test(a.cs||"")&&(!!ICAO_NAME[pre]||!!CARGO[pre]||/AIR ?LINES|AIRWAYS|AIRLINE/i.test(a.op||"")),op=a.op||"";
+  var role,short;
+  if(cat==="C1"||cat==="C2"||body==="V"){role="Ground vehicle";short="Vehicle"}
+  else if(body==="B"||cat==="B2"){role="Balloon or airship";short="Balloon"}
+  else if(body==="D"||cat==="B6"){role="Drone";short="Drone"}
+  else if(cat==="B1"||a.type==="GLID"){role="Glider";short="Glider"}
+  else if(cat==="B4"||a.type==="ULAC"){role="Ultralight";short="Ultralight"}
+  else if(a.mil){
+    if(heli){role="Military helicopter";short="Mil heli"}
+    else if(cat==="A6"||(eng==="J"&&n<=2&&wtc!=="H"&&/F-|FIGHTING|EAGLE|HORNET|RAPTOR|LIGHTNING|TALON|HAWK|GOSHAWK|TEXAN|THUNDERBOLT|FALCON/i.test(T?T[0]:"")))
+      {role="Military jet (fighter or trainer)";short="Mil jet"}
+    else if(/C-17|C-5|C-130|KC-|C-40|C-32|C-37|GLOBEMASTER|HERCULES|GALAXY|STRATOTANKER|PEGASUS|EXTENDER|SPARTAN|ATLAS/i.test(T?T[0]:"")){role="Military transport or tanker";short="Mil transport"}
+    else if(body==="R"){role="Military tiltrotor";short="Mil tiltrotor"}
+    else{role="Military aircraft";short="Military"}
+  }
+  else if(heli){role=/MED|LIFE|AIR ?EVAC|AIR METHODS|PHI|METRO AVIATION|MERCY|CARE/i.test(op)?"Helicopter (air ambulance)":/POLICE|SHERIFF|COUNTY|STATE OF|PATROL/i.test(op)?"Helicopter (police or government)":"Helicopter";short="Helicopter"}
+  else if(isLine&&(CARGO[pre]||/CARGO|EXPRESS|PARCEL|FREIGHT/i.test(op))){role="Cargo aircraft";short="Cargo"}
+  else if(isLine&&(eng==="J"||eng==="T"||!T)){role=T&&REGIONAL.test(T[0])?"Regional airliner (passenger)":"Passenger airliner";short=T&&REGIONAL.test(T[0])?"Regional":"Airliner"}
+  else if(eng==="J"){role="Business jet (private or charter)";short="Biz jet"}
+  else if(eng==="T"){role="Turboprop (private, charter or utility)";short="Turboprop"}
+  else if(eng==="P"){role=n>1?"Light twin (private or training)":"Light aircraft (private or training)";short="Light"}
+  else if(CATK[cat]){role=CATK[cat][0];short=CATK[cat][0].split(" ")[0]}
+  else{role="Aircraft (type not known)";short=""}
+  K.role=role;K.short=short;
+  K.opName=ICAO_NAME[pre]&&isLine?ICAO_NAME[pre]:opShow(op);
+  return K;
+}
+var HELI='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M11 2h2v3.1c1.7.4 3 1.9 3 3.7v3.4c0 1.6-1 3-2.4 3.5l-.1 3.3h3v1.6h-3v1.4h-3v-1.4h-3V19.7h3l-.1-3.3C9 15.9 8 14.5 8 12.9V8.8c0-1.8 1.3-3.3 3-3.7z"/><path d="M2 4.2h20v1.4H2z"/></svg>';
+function acIcon(a,K){
+  var px=K.wtc==="L"?18:K.wtc==="H"?28:K.wtc==="M"?23:21;
+  var svg=(K.heli?HELI:PLANE).replace(/width="22" height="22"/,'width="'+px+'" height="'+px+'"');
+  return'<span class="acr" style="width:'+px+'px;height:'+px+'px;transform:rotate('+(K.heli?0:(a.trk||0))+'deg)">'+svg+'</span>';
+}
+
+function acLines(a){
+  var K=acKind(a),h=[];
+  h.push("<b>Kind</b> "+esc(K.role)+(K.build?" · "+esc(K.build):""));
+  if(K.model)h.push("<b>Make and model</b> "+esc(K.model));
+  if(K.opName)h.push("<b>Operator</b> "+esc(K.opName));
+  h.push("<b>Registration</b> "+esc(a.reg||"not known")+(a.yr?" · built "+esc(a.yr):""));
+  return h;
+}
 
 /* ---- Start-up ---- */
 try{var s=JSON.parse(localStorage.getItem("zc2")||"null");if(s&&SW[s.c]){cur=s.c;night=!!s.n}if(s&&FM[s.f])fmt=s.f;}catch(e){}
