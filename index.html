@@ -230,6 +230,9 @@ html[data-night="1"] .fbd.fl-arr{background:#ff3030}html[data-night="1"] .fbd.fl
 html[data-night="1"] .acf.trk .acr{color:#ff2a2a}
 html[data-night="1"] .acf.trk .acl{background:#ff2a2a;color:#000}
 html[data-night="1"] .trkline{stroke:#ff2a2a}
+#map.simplemap{background:#5f7c95}
+html[data-night="1"] #map.simplemap{background:#000}
+.mctl button{padding:7px 9px}
 </style>
 </head>
 <body>
@@ -1142,11 +1145,12 @@ function initMap(){
   bases={
     sat:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:18,maxZoom:20,attribution:"Imagery &copy; Esri, Maxar, Earthstar Geographics"}),
     topo:L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{subdomains:"abc",maxNativeZoom:17,maxZoom:20,attribution:OSM+', SRTM | &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'}),
-    street:L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxNativeZoom:19,maxZoom:20,attribution:OSM})
+    street:L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxNativeZoom:19,maxZoom:20,attribution:OSM}),
+    simple:L.layerGroup()
   };
   var Sw=L.Control.extend({options:{position:"topleft"},onAdd:function(){
     var d=L.DomUtil.create("div","leaflet-bar mctl");d.setAttribute("role","group");d.setAttribute("aria-label","Map type");
-    [["sat","Sat"],["topo","Topo"],["street","Street"]].forEach(function(x){var b=L.DomUtil.create("button","",d);b.type="button";b.textContent=x[1];b.setAttribute("data-base",x[0]);b.onclick=function(){setBase(x[0])}});
+    [["sat","Sat"],["topo","Topo"],["street","Street"],["simple","Simple"]].forEach(function(x){var b=L.DomUtil.create("button","",d);b.type="button";b.textContent=x[1];b.setAttribute("data-base",x[0]);b.onclick=function(){setBase(x[0])}});
     L.DomEvent.disableClickPropagation(d);return d}});
   new Sw().addTo(map);
   var Lc=L.Control.extend({options:{position:"topright"},onAdd:function(){
@@ -1177,9 +1181,30 @@ function tapAt(ll){
   else if(ms.tap==="cell"){setCellSpot(ll);cellFind()}
   else adhocCheck(ll);
 }
+/* "Simple" map: smoky blue with country borders, coastlines and US state lines, drawn from borders.json (works offline). */
+var SIMPLE=null,simpleLoading=false,simpleRend=null,SIMPLE_ATTR="Borders: Natural Earth via world-atlas and us-atlas";
+function simpleStyle(){
+  if(!SIMPLE)return;
+  var n=night;
+  SIMPLE.c.setStyle({color:n?"#d01010":"#eef3f8",weight:1.3,opacity:n?.85:.9});
+  SIMPLE.b.setStyle({color:n?"#d01010":"#ffffff",weight:1.4,opacity:n?.9:.95});
+  SIMPLE.s.setStyle({color:n?"#8a0a0a":"#d4e0ea",weight:.9,opacity:n?.8:.75,dashArray:"5 4"});
+}
+function simpleLoad(){
+  if(SIMPLE||simpleLoading)return;simpleLoading=true;
+  fetch("borders.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    simpleRend=simpleRend||L.canvas({padding:.5});
+    var ll=function(arr){return arr.map(function(f){var o=[];for(var i=0;i<f.length;i+=2)o.push([f[i+1],f[i]]);return o})};
+    SIMPLE={c:L.polyline(ll(j.c),{renderer:simpleRend,interactive:false}),b:L.polyline(ll(j.b),{renderer:simpleRend,interactive:false}),s:L.polyline(ll(j.s),{renderer:simpleRend,interactive:false})};
+    bases.simple.addLayer(SIMPLE.c);bases.simple.addLayer(SIMPLE.s);bases.simple.addLayer(SIMPLE.b);
+    simpleStyle();simpleLoading=false;
+  }).catch(function(){simpleLoading=false;stMsg("The simple map's border file didn't load. Reload the app while online once, and it will work offline after that.")});
+}
 function setBase(k){
   if(!bases[k])k="topo";ms.base=k;msave();
   for(var b in bases){if(b===k)bases[b].addTo(map);else map.removeLayer(bases[b])}
+  map.getContainer().classList.toggle("simplemap",k==="simple");
+  if(k==="simple"){simpleLoad();map.attributionControl.addAttribution(SIMPLE_ATTR)}else map.attributionControl.removeAttribution(SIMPLE_ATTR);
   Array.prototype.forEach.call(document.querySelectorAll("[data-base]"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-base")===k)});
 }
 function syncMarkers(){
@@ -1367,7 +1392,7 @@ function covHint(){
   if(covStale())covMsg("Stations or settings have changed. Tap Show coverage to update.");
   else if(!ms.st.some(function(s){return s.on&&COV[s.id]}))covMsg(ms.st.some(function(s){return s.on})?"Tap Show coverage to map the ticked stations.":"Tick Coverage on at least one station.");
 }
-function mapTheme(){renderList();syncMarkers();viewSync();paintAll();paintCell();svPaintLC();if(lastLink)drawProfile(lastLink)}
+function mapTheme(){simpleStyle();renderList();syncMarkers();viewSync();paintAll();paintCell();svPaintLC();if(lastLink)drawProfile(lastLink)}
 var CVHELP={
   each:"Each ticked station's coverage in its own colour. Strong signal is solid, good is lighter, marginal is faint.",
   eachN:"Each ticked station's coverage with its own pattern. Strong signal is brightest, marginal is faintest.",

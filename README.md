@@ -3,7 +3,7 @@
 Metric or imperial units throughout. Zulu and local time, Julian date, location in MGRS and other formats, plus a map tab with satellite, topo and street views, a multi-station radio planner (link checks between every pair of stations, coverage maps with overlap views) a cell phone signal estimator, a survey tab that ranks spots within a radius for setting up a station, routing to a dropped pin (drive, walk, bike or straight line), and a flights tab with live aircraft in and out of an area.
 
 ## Files to upload
-`index.html`, `sw.js`, `manifest.webmanifest`, `leaflet.js`, `leaflet.css`, and the four icons.
+`index.html`, `sw.js`, `manifest.webmanifest`, `leaflet.js`, `leaflet.css`, `borders.json`, and the four icons.
 Change the `CACHE` version in `sw.js` every time you update files.
 
 ## Radio model
@@ -35,4 +35,5 @@ Browsers block web pages from reading the flight services directly, so the Fligh
 Optional: to stop other websites using your relay, put your site's address (for example `https://yourname.github.io`) in `ALLOWED_ORIGINS` in the worker code and deploy again. The relay only ever fetches from the four flight services, so it can't be used to reach other sites. Because the relay address is visible to anyone who views the page source, setting `ALLOWED_ORIGINS` is recommended. Cloudflare's free plan allows 100,000 relay requests a day; each person watching the Flights tab uses about 240 an hour.
 
 ## Map data
+The Simple map is drawn from `borders.json` (country borders and coastlines from Natural Earth via world-atlas, US states via us-atlas), so it works offline.
 Esri World Imagery, OpenTopoMap and OpenStreetMap. Maps, terrain and tower lookups need an internet connection.
