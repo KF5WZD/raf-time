@@ -28,9 +28,9 @@ Browsers block web pages from reading the flight services directly, so the Fligh
 2. Go to **Workers & Pages** > **Create** > **Create Worker**. Name it, for example, `raf-flights`, and tap **Deploy** to create it with the starter code.
 3. Tap **Edit code**, delete everything in the editor, paste the whole of `flight-relay-worker.js`, and tap **Deploy**.
 4. Copy the worker's address, for example `https://raf-flights.yourname.workers.dev`. Opening it in a browser should say "RAF TIME flight relay is running."
-5. In RAF TIME open **Flights** > **Flight data relay**, paste the address, tap **Save**, then **Test relay**.
+5. Put the address in `FLIGHT_RELAY` near the start of the Flights code in `index.html` (search for `FLIGHT_RELAY`), change the `CACHE` version in `sw.js`, and upload. Users never see or set the relay.
 
-Optional: to stop other websites using your relay, put your site's address (for example `https://yourname.github.io`) in `ALLOWED_ORIGINS` in the worker code and deploy again. The relay only ever fetches from the four flight services, so it can't be used to reach other sites. An existing relay works too if it takes `?url=` plus an encoded address, or if you enter its address with `{url}` where the flight service address should go.
+Optional: to stop other websites using your relay, put your site's address (for example `https://yourname.github.io`) in `ALLOWED_ORIGINS` in the worker code and deploy again. The relay only ever fetches from the four flight services, so it can't be used to reach other sites. Because the relay address is visible to anyone who views the page source, setting `ALLOWED_ORIGINS` is recommended. Cloudflare's free plan allows 100,000 relay requests a day; each person watching the Flights tab uses about 240 an hour.
 
 ## Map data
 Esri World Imagery, OpenTopoMap and OpenStreetMap. Maps, terrain and tower lookups need an internet connection.

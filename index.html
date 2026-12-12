@@ -508,16 +508,6 @@ html[data-night="1"] .fbd.fl-arr{background:#ff3030}html[data-night="1"] .fbd.fl
       </select></label>
       <label class="wide chk"><input type="checkbox" id="flauto"> Update every 15 seconds while this tab is open</label>
     </div>
-    <details id="flrelayw" style="margin-top:12px">
-      <summary>Flight data relay <span class="sub" id="flrelaystate"></span></summary>
-      <div class="sub" style="margin-top:6px">The flight services don't let web pages read their data directly, so the app needs a relay: a small free Cloudflare Worker that fetches the data for you. Paste its address here. An address containing {url} is used as a pattern; otherwise the app adds ?url= and the flight service address.</div>
-      <div class="inl" style="margin-top:8px">
-        <input id="flrelay" class="txt" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://raf-flights.yourname.workers.dev" aria-label="Flight data relay address">
-        <button class="btn sm" id="flrelaysave" type="button">Save</button>
-      </div>
-      <div class="bar" style="margin-top:8px"><button class="btn sm" id="flrelaytest" type="button">Test relay</button><button class="btn sm" id="flrelayclr" type="button">Remove</button></div>
-      <div class="sub" id="flrelaymsg" role="status" aria-live="polite" style="margin-top:6px"></div>
-    </details>
     <div class="bar" style="margin-top:12px"><button class="btn" id="flrun" aria-pressed="true">Refresh now</button><span class="sub" id="flage"></span></div>
     <div class="readout" id="flmsg" role="status" aria-live="polite" style="margin-top:8px"></div>
     <div class="legend" id="fllg"></div>
@@ -2337,12 +2327,14 @@ function routeHere(ll){if(ms.tab!=="map")showTab("map");rtSetTo(ll,false);if(map
    FLIGHTS TAB: live aircraft in and out of an area
    ===================================================================== */
 var FLD={c:null,r:50,flt:"all",auto:true,relay:""};
+/* Flight data relay (Cloudflare Worker, see flight-relay-worker.js). Built in, so users never set it. */
+var FLIGHT_RELAY="https://raf-flights.9tsw9rwfc2.workers.dev/";
 var flNote="",flErr=[];
 var flG=null,flTimer=0,flRun=0,FLT={},flSel=null,flSrc=0,flLast=0,flAgeT=0,FLSRC=["adsb.lol","adsb.fi","airplanes.live","OpenSky Network"];
 var FLST={arr:"Arriving",dep:"Departing",pass:"Passing through",gnd:"On the ground",emg:"Emergency squawk"};
 function flState(){if(!ms.fl||typeof ms.fl!=="object")ms.fl={};for(var k in FLD)if(!(k in ms.fl))ms.fl[k]=FLD[k];return ms.fl}
 function flMsg(h){$("flmsg").innerHTML=h}
-function flFill(){var s=flState();$("flrelay").value=s.relay||"";$("flrelaystate").textContent=s.relay?"· on":"· not set";$("flr").value=kmDisp(s.r);$("flflt").value=s.flt;$("flauto").checked=s.auto;$("flc").textContent=s.c?mgrs(s.c[0],s.c[1])[0]:"Not set"}
+function flFill(){var s=flState();$("flr").value=kmDisp(s.r);$("flflt").value=s.flt;$("flauto").checked=s.auto;$("flc").textContent=s.c?mgrs(s.c[0],s.c[1])[0]:"Not set"}
 function flRead(){var s=flState();s.r=kmRead("flr",s.r,2,460);s.flt=$("flflt").value;s.auto=$("flauto").checked;msave()}
 $("flr").addEventListener("change",function(){flRead();flDrawArea();flFetch()});
 $("flflt").addEventListener("change",function(){flRead();flRender()});
@@ -2389,31 +2381,10 @@ var FLAPI=[
 ];
 /* Send a flight-service address through the relay, if one is set. */
 function viaRelay(u){
-  var r=(flState().relay||"").trim();if(!r)return u;
+  var r=(FLIGHT_RELAY||flState().relay||"").trim();if(!r)return u;
   if(r.indexOf("{url}")>=0)return r.replace("{url}",encodeURIComponent(u));
   return r+(r.indexOf("?")>=0?(/[?&]$/.test(r)?"":"&"):"?")+"url="+encodeURIComponent(u);
 }
-function relaySave(){
-  var v=$("flrelay").value.trim();
-  if(v&&!/^https:\/\/[^\s]+$/i.test(v)){$("flrelaymsg").textContent="The relay address must start with https://";return false}
-  flState().relay=v;msave();$("flrelaystate").textContent=v?"· on":"· not set";
-  $("flrelaymsg").textContent=v?"Saved. Tap Test relay to check it.":"Relay removed.";
-  return true;
-}
-$("flrelaysave").onclick=function(){if(relaySave()&&flState().c)flFetch()};
-$("flrelay").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();if(relaySave()&&flState().c)flFetch()}};
-$("flrelayclr").onclick=function(){$("flrelay").value="";relaySave()};
-$("flrelaytest").onclick=function(){
-  if(!relaySave())return;if(!flState().relay){$("flrelaymsg").textContent="Paste the relay address first.";return}
-  var c=flState().c||(pos?[pos.latitude,pos.longitude]:[51.47,-0.45]),m=$("flrelaymsg");m.textContent="Testing…";
-  fetch(viaRelay(FLAPI[0](c,25))).then(function(r){
-    if(!r.ok)throw{status:r.status};return r.json();
-  }).then(function(j){
-    var n=(j.ac||j.aircraft||[]).length;m.textContent="The relay works: it returned "+n+" aircraft near the area centre.";if(flState().c)flFetch();
-  }).catch(function(e){
-    m.textContent=e&&e.status?"The relay answered with HTTP "+e.status+". "+(e.status===403?"It may not allow this site or this flight service; check ALLOWED_ORIGINS and ALLOWED_HOSTS in the relay code.":e.status===404?"Check the address is the relay's full workers.dev address.":"The flight service may be busy; try again shortly."):"The relay couldn't be reached, or it isn't adding the browser permission header. Check the address, and that the code was deployed.";
-  });
-};
 /* OpenSky sends arrays in metric units; turn them into the same shape as the others. */
 function fromOpenSky(j){
   return{ac:(j.states||[]).map(function(v){return{hex:v[0],flight:v[1]||"",lat:v[6],lon:v[5],alt_baro:v[8]?"ground":(v[7]!=null?v[7]/FT:(v[13]!=null?v[13]/FT:0)),gs:v[9]!=null?v[9]*1.94384:null,track:v[10],baro_rate:v[11]!=null?v[11]*196.85:null,squawk:v[14]||""}})};
@@ -2466,7 +2437,7 @@ function flFetch(){
     flLast=now;$("flrun").disabled=false;flAge();flRender();flSchedule();
   }).catch(function(){
     if(id!==flRun)return;$("flrun").disabled=false;
-    flMsg("<b>No flight data.</b> None of the flight tracking services answered:<br>"+flErr.map(esc).join("<br>")+"<br><span class=\"sub\">"+(flState().relay?"These requests went through your relay. Open Flight data relay above and tap Test relay. ":"Most browsers block these services from web pages. Set up a flight data relay (open Flight data relay above; the steps are in the README). ")+"It will try again"+(s.auto?" in 15 seconds.":" when you tap Refresh now.")+"</span>");
+    flMsg("<b>Flight data isn't available right now.</b> It will try again"+(s.auto?" in 15 seconds.":" when you tap Refresh now.")+" If this keeps happening, check this device's internet connection.<details style=\"margin-top:6px\"><summary class=\"sub\">Details</summary><span class=\"sub\">"+flErr.map(esc).join("<br>")+"</span></details>");
     flSchedule();
   });
 }
