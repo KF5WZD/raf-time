@@ -212,8 +212,8 @@ a.btn{text-decoration:none}
 .acr svg{fill:currentColor;stroke:#000;stroke-width:1}
 .acl{font:700 10px/1 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:2px 4px;border-radius:4px;white-space:nowrap;transform:translateX(12px);position:absolute;left:8px}
 .acf.sel .acr{filter:drop-shadow(0 0 4px #fff)}
-.fl-arr{color:#2ecc40;stroke:#2ecc40}.fl-dep{color:#1e9bff;stroke:#1e9bff}.fl-pass{color:#f0f0f0;stroke:#f0f0f0}.fl-gnd{color:#c09050;stroke:#c09050}.fl-emg{color:#ff3030;stroke:#ff3030}
-.fbd.fl-arr{background:#2ecc40}.fbd.fl-dep{background:#1e9bff}.fbd.fl-pass{background:#f0f0f0}.fbd.fl-gnd{background:#c09050}.fbd.fl-emg{background:#ff3030}
+.fl-arr{color:#2ecc40;stroke:#2ecc40}.fl-dep{color:#4db8ff;stroke:#4db8ff}.fl-pass{color:#f0f0f0;stroke:#f0f0f0}.fl-gnd{color:#c09050;stroke:#c09050}.fl-emg{color:#ff3030;stroke:#ff3030}
+.fbd.fl-arr{background:#2ecc40}.fbd.fl-dep{background:#4db8ff}.fbd.fl-pass{background:#f0f0f0}.fbd.fl-gnd{background:#c09050}.fbd.fl-emg{background:#ff3030}
 .acf.fl-emg .acr{animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:.25}}
 .lkrow.on{border-color:var(--acc)}
@@ -230,9 +230,15 @@ html[data-night="1"] .fbd.fl-arr{background:#ff3030}html[data-night="1"] .fbd.fl
 html[data-night="1"] .acf.trk .acr{color:#ff2a2a}
 html[data-night="1"] .acf.trk .acl{background:#ff2a2a;color:#000}
 html[data-night="1"] .trkline{stroke:#ff2a2a}
-#map.simplemap{background:#5f7c95}
+#map.simplemap{background:#34495c}
 html[data-night="1"] #map.simplemap{background:#000}
 .mctl button{padding:7px 9px}
+/* Minimise sections */
+.tl{display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-width:0;user-select:none;-webkit-user-select:none}
+.colbtn{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--fg);padding:0;cursor:pointer;font-size:.7rem;line-height:1;transition:transform .15s}
+.tile.collapsed .colbtn{transform:rotate(-90deg)}
+.tile.collapsed>:not(.thead){display:none!important}
+.tile.collapsed .thead{margin:0}
 </style>
 </head>
 <body>
@@ -2718,6 +2724,26 @@ function trkShow(){
   else h.push("<span class=\"sub\">Updated every 15 seconds while this tab is open.</span>");
   $("fddet").innerHTML=h.join("<br>");
 }
+
+/* ---- Minimise sections: a toggle on every section header, remembered between visits ---- */
+var COL={};try{COL=JSON.parse(localStorage.getItem("rafcol")||"{}")||{}}catch(e){}
+function colSave(){try{localStorage.setItem("rafcol",JSON.stringify(COL))}catch(e){}}
+Array.prototype.forEach.call(document.querySelectorAll(".pane .tile"),function(t){
+  var key=t.getAttribute("aria-label"),head=t.firstElementChild;if(!key||!head)return;
+  var lbl=head.classList.contains("lbl")?head:head.querySelector(".lbl");if(!lbl)return;
+  if(head===lbl){var row=document.createElement("div");row.className="row";t.insertBefore(row,lbl);row.appendChild(lbl);head=row}
+  head.classList.add("thead");
+  var wrap=document.createElement("span");wrap.className="tl";lbl.parentNode.insertBefore(wrap,lbl);
+  var b=document.createElement("button");b.type="button";b.className="colbtn";b.innerHTML="&#9662;";
+  wrap.appendChild(b);wrap.appendChild(lbl);
+  var set=function(c,quiet){
+    t.classList.toggle("collapsed",c);b.setAttribute("aria-expanded",!c);b.setAttribute("aria-label",(c?"Expand ":"Minimise ")+key);b.title=c?"Expand":"Minimise";
+    if(!quiet){if(c)COL[key]=1;else delete COL[key];colSave()}
+  };
+  wrap.addEventListener("click",function(e){e.stopPropagation();set(!t.classList.contains("collapsed"))});
+  wrap.addEventListener("keydown",function(e){e.stopPropagation()});
+  set(!!COL[key],true);
+});
 
 /* ---- Start-up ---- */
 try{var s=JSON.parse(localStorage.getItem("zc2")||"null");if(s&&SW[s.c]){cur=s.c;night=!!s.n}if(s&&FM[s.f])fmt=s.f;}catch(e){}
