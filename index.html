@@ -26,7 +26,7 @@ html[data-night="1"]{--bg:#000;--tile:#0a0000;--line:#2a0000;--fg:#d01010;--dim:
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
 body{min-height:100vh;padding:max(env(safe-area-inset-top,0px),14px) 14px max(env(safe-area-inset-bottom,0px),14px);display:flex;flex-direction:column;gap:12px;max-width:560px;margin:0 auto}
-html[data-tab="map"] body,html[data-tab="survey"] body{max-width:1200px}
+html[data-tab="map"] body,html[data-tab="survey"] body,html[data-tab="flights"] body{max-width:1200px}
 .mapslot{min-width:0}
 .pane{display:flex;flex-direction:column;gap:12px}
 .tile{background:var(--tile);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
@@ -200,6 +200,29 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
 .svsite{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 .useg{display:flex;gap:0;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .useg .btn{border:0;border-radius:0;padding:8px 12px;font-size:.88rem}
+.tab{font-size:.92rem;letter-spacing:.05em}
+.rtpin{background:#ff4fd8;color:#000;font-size:12px}
+.rtpin.rtst{background:#fff}
+.rtline{stroke:#ff4fd8}
+.rtsteps{margin:8px 0 0;padding-left:22px;font-size:.88rem;line-height:1.5}
+a.btn{text-decoration:none}
+.flarea{stroke:#7fd3ff}
+.acf{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:2px;pointer-events:auto;cursor:pointer}
+.acr{display:block;width:22px;height:22px;line-height:0}
+.acr svg{fill:currentColor;stroke:#000;stroke-width:1}
+.acl{font:700 10px/1 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:2px 4px;border-radius:4px;white-space:nowrap;transform:translateX(12px);position:absolute;left:8px}
+.acf.sel .acr{filter:drop-shadow(0 0 4px #fff)}
+.fl-arr{color:#2ecc40;stroke:#2ecc40}.fl-dep{color:#1e9bff;stroke:#1e9bff}.fl-pass{color:#f0f0f0;stroke:#f0f0f0}.fl-gnd{color:#c09050;stroke:#c09050}.fl-emg{color:#ff3030;stroke:#ff3030}
+.fbd.fl-arr{background:#2ecc40}.fbd.fl-dep{background:#1e9bff}.fbd.fl-pass{background:#f0f0f0}.fbd.fl-gnd{background:#c09050}.fbd.fl-emg{background:#ff3030}
+.acf.fl-emg .acr{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.lkrow.on{border-color:var(--acc)}
+.actrail{fill:none}
+html[data-night="1"] .rtpin{background:#c01010}html[data-night="1"] .rtpin.rtst{background:#600}html[data-night="1"] .rtline{stroke:#ff2a2a}
+html[data-night="1"] .flarea{stroke:#ff2a2a}
+html[data-night="1"] .acl{color:#ff2a2a;background:#000}
+html[data-night="1"] .fl-arr{color:#ff3030;stroke:#ff3030}html[data-night="1"] .fl-dep{color:#c01818;stroke:#c01818}html[data-night="1"] .fl-pass{color:#801010;stroke:#801010}html[data-night="1"] .fl-gnd{color:#500;stroke:#500}html[data-night="1"] .fl-emg{color:#ff6060;stroke:#ff6060}
+html[data-night="1"] .fbd.fl-arr{background:#ff3030}html[data-night="1"] .fbd.fl-dep{background:#c01818}html[data-night="1"] .fbd.fl-pass{background:#801010}html[data-night="1"] .fbd.fl-gnd{background:#500}html[data-night="1"] .fbd.fl-emg{background:#ff6060}
 </style>
 </head>
 <body>
@@ -208,6 +231,7 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
   <button class="tab" role="tab" id="tb-time" aria-controls="tab-time" aria-selected="true">TIME</button>
   <button class="tab" role="tab" id="tb-map" aria-controls="tab-map" aria-selected="false">MAP</button>
   <button class="tab" role="tab" id="tb-survey" aria-controls="tab-survey" aria-selected="false">SURVEY</button>
+  <button class="tab" role="tab" id="tb-flights" aria-controls="tab-flights" aria-selected="false">FLIGHTS</button>
 </div>
 
 <div id="tab-time" class="pane" role="tabpanel" aria-labelledby="tb-time">
@@ -244,7 +268,7 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
     <div id="stlist" class="stlist" role="listbox" aria-label="Stations"></div>
     <div id="edthome">
    <div id="edt" class="stedit" aria-label="Station settings" hidden>
-    <div class="row" style="align-items:center"><span class="lbl" id="edth">Station</span><span class="bar"><button class="btn sm" id="sdel" type="button">Delete</button><button class="btn sm" id="sclose" type="button" aria-pressed="true">Done</button></span></div>
+    <div class="row" style="align-items:center"><span class="lbl" id="edth">Station</span><span class="bar"><button class="btn sm" id="sroute" type="button">Route here</button><button class="btn sm" id="sdel" type="button">Delete</button><button class="btn sm" id="sclose" type="button" aria-pressed="true">Done</button></span></div>
     <div class="lbl" style="margin-top:8px">Site</div>
     <div class="site" id="ssite" aria-live="polite"></div>
     <div class="lbl" style="margin-top:12px">Station settings</div>
@@ -283,10 +307,30 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
       <button class="btn" data-tap="move">Moves selected</button>
       <button class="btn" data-tap="chk">Checks a link</button>
       <button class="btn" data-tap="cell">Cell signal</button>
+      <button class="btn" data-tap="route">Route to</button>
     </div>
    </section>
 
 
+
+   <section class="tile" id="rtt" aria-label="Route">
+    <div class="row" style="align-items:center"><span class="lbl">Route</span><button class="btn sm" id="rtclr" type="button">Clear</button></div>
+    <div class="sub" style="margin-top:4px">Set tapping to Route to and tap the map to drop a pin, or use Route here on a station or survey site.</div>
+    <div class="form">
+      <label class="wide">To<span class="inl"><input id="rtto" class="txt num" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Drop a pin or type a grid"><button class="btn sm" id="rttogo" type="button">Set</button></span></label>
+      <label class="wide">From<select id="rtfrom"></select></label>
+      <label class="wide" id="rtfgw" hidden>From grid or lat/long<span class="inl"><input id="rtfg" class="txt num" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn sm" id="rtfggo" type="button">Set</button></span></label>
+    </div>
+    <div class="lbl" style="margin-top:10px">Travel by</div>
+    <div class="seg" role="group" aria-label="Travel by">
+      <button class="btn" data-rm="car" type="button">Drive</button><button class="btn" data-rm="foot" type="button">Walk</button><button class="btn" data-rm="bike" type="button">Bike</button><button class="btn" data-rm="direct" type="button">Straight line</button>
+    </div>
+    <div class="bar" style="margin-top:12px"><button class="btn" id="rtgo" aria-pressed="true" type="button">Get route</button><button class="btn sm" id="rtswap" type="button">Swap ends</button></div>
+    <div class="readout" id="rtmsg" role="status" aria-live="polite" style="margin-top:8px"></div>
+    <details id="rtstepsw" hidden><summary>Turn-by-turn directions</summary><ol id="rtsteps" class="rtsteps"></ol></details>
+    <div class="bar" id="rtext" style="margin-top:8px" hidden></div>
+    <p class="sub" style="margin:10px 0 0">Road and path routes come from the OpenStreetMap routing service (routing.openstreetmap.de) and don't know about traffic, closures or access restrictions. Straight line gives the direct bearing and distance over the ground, with walking time by Naismith's rule. Getting a route sends both ends to that service.</p>
+   </section>
 
    <section class="tile" aria-label="Radio settings">
     <div class="lbl">Shared radio settings</div>
@@ -436,6 +480,50 @@ html[data-night="1"] .svd3,html[data-night="1"] .legend .k.svd3{fill:#400;backgr
    </section>
 
    <p class="sub" style="margin:0 4px">The survey ranks spots by terrain (about 30 m detail) plus OpenStreetMap land cover: woods and forest, scrub, built-up areas, water, wetland and, for small surveys, individual buildings. OpenStreetMap can be incomplete, and it doesn't record access, ownership, cover from view or ground conditions, so check sites on the ground. Running a survey sends the area's location to the OpenStreetMap Overpass service.</p>
+  </div>
+ </div>
+</div>
+
+<div id="tab-flights" class="pane" role="tabpanel" aria-labelledby="tb-flights" hidden>
+ <div class="mapwrap">
+  <div class="mapslot" id="slot-flights"></div>
+  <div class="side">
+   <section class="tile" aria-label="Flight area">
+    <div class="row"><span class="lbl">Area centre</span><span class="lbl num" id="flc">Not set</span></div>
+    <div class="sub" style="margin-top:4px">Tap the map to set the centre, type a grid, or use a button below.</div>
+    <div class="inl" style="margin-top:8px">
+      <input id="flgr" class="txt num" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Grid or lat/long" aria-label="Flight area centre grid or lat/long">
+      <button class="btn" id="flgo" aria-pressed="true" style="padding:7px 14px">Set</button>
+    </div>
+    <div class="bar" style="margin-top:8px"><button class="btn sm" id="flgps">My GPS</button><button class="btn sm" id="flsel">Selected station</button><button class="btn sm" id="flctr">Map centre</button></div>
+    <div class="form">
+      <label><span>Radius (<span class="du">km</span>)</span><input id="flr" type="number" inputmode="decimal" min="2" max="400" step="any"></label>
+      <label>Show<select id="flflt">
+        <option value="all">All aircraft</option>
+        <option value="arrdep">Arriving and departing</option>
+        <option value="low10">Below 10,000 ft</option>
+        <option value="low3">Below 3,000 ft</option>
+        <option value="mil">Military only</option>
+        <option value="ground">On the ground</option>
+      </select></label>
+      <label class="wide chk"><input type="checkbox" id="flauto"> Update every 15 seconds while this tab is open</label>
+    </div>
+    <div class="bar" style="margin-top:12px"><button class="btn" id="flrun" aria-pressed="true">Refresh now</button><span class="sub" id="flage"></span></div>
+    <div class="readout" id="flmsg" role="status" aria-live="polite" style="margin-top:8px"></div>
+    <div class="legend" id="fllg"></div>
+   </section>
+
+   <section class="tile" id="fldett" aria-label="Selected aircraft" hidden>
+    <div class="row" style="align-items:center"><span class="lbl" id="fldeth">Aircraft</span><button class="btn sm" id="fldetx" type="button">Close</button></div>
+    <div class="site" id="fldet"></div>
+   </section>
+
+   <section class="tile" aria-label="Aircraft list">
+    <div class="lbl">Aircraft in the area</div>
+    <div id="fllist" class="links"></div>
+   </section>
+
+   <p class="sub" style="margin:0 4px">Live positions come from the open ADS-B networks adsb.lol (ODbL), adsb.fi and airplanes.live, so you only see aircraft that broadcast ADS-B and are heard by a volunteer receiver. Many military and some private aircraft don't broadcast, or hide their identity. Arriving and departing are worked out from each aircraft's climb or descent and whether it's heading toward or away from the centre. Routes come from a community callsign database and can be wrong. Updating sends the area's location to these services.</p>
   </div>
  </div>
 </div>
@@ -620,7 +708,7 @@ $("night").onclick=function(){night=!night;apply();save()};
    MAP TAB
    ===================================================================== */
 var MK="rafmap",FT=0.3048,MAXST=12;
-var ms={tab:"time",base:"topo",view:null,tap:"add",f:50,r:15,env:0,s:-110,l:1,units:"metric",rxh:2,rxp:5,rxg:0,op:0.55,cv:"each",lines:true,sel:0,nid:1,st:null,cband:750,cr:10,cm:2,con:true,cspot:null,sv:null};
+var ms={tab:"time",base:"topo",view:null,tap:"add",f:50,r:15,env:0,s:-110,l:1,units:"metric",rxh:2,rxp:5,rxg:0,op:0.55,cv:"each",lines:true,sel:0,nid:1,st:null,cband:750,cr:10,cm:2,con:true,cspot:null,sv:null,rt:null,fl:null};
 function msave(){try{localStorage.setItem(MK,JSON.stringify(ms))}catch(e){}}
 var scaleCtl=null,map=null,bases={},MRK={},gpsM=null,gpsA=null,chkM=null,chkL=null,lastLink=null,runId=0,covBusy=false;
 var PAL=[[46,204,64],[30,120,255],[255,140,26],[190,80,255],[0,210,210],[255,60,110],[230,210,0],[170,120,70]];
@@ -654,7 +742,7 @@ function loadState(){
     if(st.c==null)st.c=/^\d+$/.test(st.n)?(+st.n-1)%PAL.length:(st.id-1)%PAL.length;
   });
   if(!ms.st.length)ms.nid=1;
-  if(["add","move","chk","cell"].indexOf(ms.tap)<0)ms.tap="add";
+  if(["add","move","chk","cell","route"].indexOf(ms.tap)<0)ms.tap="add";
   if(["each","count","all"].indexOf(ms.cv)<0)ms.cv="each";
 }
 
@@ -662,15 +750,16 @@ function loadState(){
 function showTab(t){
   ms.tab=t;msave();
   root.setAttribute("data-tab",t);
-  ["time","map","survey"].forEach(function(x){$("tab-"+x).hidden=x!==t;$("tb-"+x).setAttribute("aria-selected",x===t)});
-  if(t==="map"||t==="survey"){
+  ["time","map","survey","flights"].forEach(function(x){$("tab-"+x).hidden=x!==t;$("tb-"+x).setAttribute("aria-selected",x===t)});
+  if(t!=="time"){
     var slot=$("slot-"+t);if($("map").parentNode!==slot)slot.appendChild($("map"));
-    initMap();svShow(t==="survey");segSync();
-  }
+    initMap();svShow(t==="survey");flShow(t==="flights");segSync();
+  }else flShow(false);
 }
 $("tb-time").onclick=function(){showTab("time")};
 $("tb-map").onclick=function(){showTab("map")};
 $("tb-survey").onclick=function(){showTab("survey")};
+$("tb-flights").onclick=function(){showTab("flights")};
 
 /* ---- Geometry helpers ---- */
 var RE=6371000,KR=RE*4/3,D2R=Math.PI/180;
@@ -907,6 +996,7 @@ function renderList(){
     box.appendChild(row);
     if(st.id===ms.sel&&edOpen)box.appendChild($("edt"));
   });
+  rtFromOpts();
   $("stcount").textContent="· "+ms.st.length+" of "+MAXST;$("streset").disabled=!ms.st.length;
 }
 
@@ -934,6 +1024,7 @@ $("ss").onchange=function(){var st=selSt();if(!st)return;var v=parseFloat(this.v
 $("sf").onchange=function(){var st=selSt();if(!st)return;var v=parseFloat(this.value);st.f=isFinite(v)&&v>=20&&v<=6000?v:null;stChanged()};
 $("spre").onchange=function(){var st=selSt(),q=PRESETS[this.value];if(!st||!q)return;st.h=q.h;st.p=q.p;st.g=q.g;st.l=q.l;stChanged();stMsg(lab(st)+" set to "+this.options[this.selectedIndex].text+".")};
 $("sclose").onclick=function(){edOpen=false;renderList();fillEditor()};
+$("sroute").onclick=function(){var st=selSt();if(st)routeHere(st.ll)};
 function setLoc(){var st=selSt();if(!st)return;var ll=parseCoord($("sll").value);if(!ll){stMsg(BADC);return}moveStation(st,ll);stMsg(lab(st)+" moved to "+mgrs(ll[0],ll[1])[0]+".");if(map)map.panTo(ll)}
 $("sllgo").onclick=setLoc;
 $("sll").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();setLoc()}};
@@ -1005,6 +1096,7 @@ function setUnits(u){
   renderLegend(shownCovs());if(!covBusy&&shownCovs().length)covSummary();
   if(CELL&&CELL.sum){renderTowers(CELL.T);cellMsg(cellSummary())}
   if(SV&&SV.ctx)svRender();
+  if(RT)rtRender();flFill();if(map&&flG)flRender();
   render();
 }
 $("rop").oninput=function(){ms.op=+this.value;msave();for(var k in LAY)LAY[k].setOpacity(ms.op)};
@@ -1013,7 +1105,7 @@ $("lines").onchange=function(){ms.lines=this.checked;msave();drawLines()};
 function segSync(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-tap]"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-tap")===ms.tap)});
   if(map)map.getContainer().style.cursor="crosshair";
-  if($("mrt"))$("mrt").textContent=ms.tab==="survey"?"Survey here":{add:"Add here",move:"Move here",chk:"Test",cell:"Cell here"}[ms.tap];
+  if($("mrt"))$("mrt").textContent=ms.tab==="survey"?"Survey here":ms.tab==="flights"?"Area here":{add:"Add here",move:"Move here",chk:"Test",cell:"Cell here",route:"Route here"}[ms.tap];
 }
 Array.prototype.forEach.call(document.querySelectorAll("[data-tap]"),function(b){b.onclick=function(){ms.tap=b.getAttribute("data-tap");msave();segSync()}});
 function covMsg(t){$("covmsg").textContent=t}
@@ -1054,11 +1146,13 @@ function initMap(){
   }
   map.on("click",function(e){tapAt([e.latlng.lat,e.latlng.lng])});
   map.on("moveend",function(){var c=map.getCenter();ms.view=[+c.lat.toFixed(5),+c.lng.toFixed(5),map.getZoom()];msave()});
-  initReadout();mapGps();segSync();syncMarkers();runLinks();paintAll();if(ms.cspot)setCellSpot(ms.cspot);
+  initReadout();mapGps();segSync();syncMarkers();runLinks();paintAll();if(ms.cspot)setCellSpot(ms.cspot);if(rtState().to)rtSetTo(rtState().to,false,true);
   setTimeout(function(){map.invalidateSize()},50);
 }
 function tapAt(ll){
   if(ms.tab==="survey"){svSetCentre(ll);return}
+  if(ms.tab==="flights"){flSetCentre(ll);return}
+  if(ms.tap==="route"){rtSetTo(ll,false);return}
   if(ms.tap==="add")addStation(ll);
   else if(ms.tap==="move"){var st=selSt();if(st){moveStation(st,ll);stMsg(lab(st)+" moved to "+mgrs(ll[0],ll[1])[0]+".")}else addStation(ll)}
   else if(ms.tap==="cell"){setCellSpot(ll);cellFind()}
@@ -1864,12 +1958,13 @@ function svRender(){
   var box=$("svres");box.innerHTML="";
   top.forEach(function(c,i){
     var row=document.createElement("div");row.className="svrow";
-    row.innerHTML='<div class="svh"><b>#'+(i+1)+'</b> <span class="num"></span> <span class="sub svlf"></span></div><div class="sub svd"></div><div class="bar" style="margin-top:6px"><button class="btn sm" type="button">Show</button><button class="btn sm" type="button">Add as station</button><button class="btn sm" type="button" aria-expanded="false">Site details</button></div><div class="site svsite" hidden></div>';
+    row.innerHTML='<div class="svh"><b>#'+(i+1)+'</b> <span class="num"></span> <span class="sub svlf"></span></div><div class="sub svd"></div><div class="bar" style="margin-top:6px"><button class="btn sm" type="button">Show</button><button class="btn sm" type="button">Add as station</button><button class="btn sm" type="button" aria-expanded="false">Site details</button><button class="btn sm" type="button">Route here</button></div><div class="site svsite" hidden></div>';
     siteTerrain(c.ll).then(function(T){if(T)row.querySelector(".svlf").textContent=landform(T)[0]});
     row.querySelector(".num").textContent=mgrs(c.ll[0],c.ll[1])[0];
     row.querySelector(".svd").textContent=svDesc(c,stations,useLinks,s)+" · "+elTxt(c.h)+" elevation · "+LCN[c.lc]+" · slope "+Math.round(c.slope)+"% · "+distTxt(gdist(s.c,c.ll))+" "+brgTxt(gbear(s.c,c.ll))+" from centre";
     var bt=row.querySelectorAll("button");
     bt[0].onclick=function(){svFocus(i)};
+    bt[3].onclick=function(){routeHere(c.ll)};
     bt[2].onclick=function(){var d=row.querySelector(".svsite"),o=d.hidden;d.hidden=!o;bt[2].setAttribute("aria-expanded",o);bt[2].textContent=o?"Hide details":"Site details";if(o)describeInto(d,c.ll,s.h,true)};
     bt[1].onclick=function(){
       var st=addStation(c.ll,true);if(!st)return;st.h=s.h;st.p=s.p;st.g=s.g;stChanged();
@@ -2048,12 +2143,358 @@ function describeInto(el,ll,agl,withOSM){
   });
 }
 
+
+/* =====================================================================
+   ROUTING: from my GPS, a station or a grid to a dropped pin
+   ===================================================================== */
+var RTD={to:null,from:"gps",fll:null,mode:"car"};
+var rtPinM=null,rtStartM=null,rtLine=null,rtRun=0,RT=null;
+function rtState(){if(!ms.rt||typeof ms.rt!=="object")ms.rt={};for(var k in RTD)if(!(k in ms.rt))ms.rt[k]=RTD[k];return ms.rt}
+function rtMsg(h){$("rtmsg").innerHTML=h}
+function rtFromOpts(){
+  var r=rtState(),sel=$("rtfrom"),cur=r.from;sel.innerHTML="";
+  var add=function(v,t){var o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o)};
+  add("gps","My GPS location");
+  ms.st.forEach(function(st){add("st:"+st.id,lab(st)+" ("+mgrs(st.ll[0],st.ll[1])[0]+")")});
+  add("grid","A grid or lat/long…");
+  if(!Array.prototype.some.call(sel.options,function(o){return o.value===cur}))cur=r.from="gps";
+  sel.value=cur;$("rtfgw").hidden=cur!=="grid";
+  if(cur==="grid"&&r.fll)$("rtfg").value=mgrs(r.fll[0],r.fll[1])[0];
+}
+function rtFill(){
+  var r=rtState();rtFromOpts();
+  $("rtto").value=r.to?mgrs(r.to[0],r.to[1])[0]:"";
+  Array.prototype.forEach.call(document.querySelectorAll("[data-rm]"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-rm")===r.mode)});
+}
+function rtFromLL(){
+  var r=rtState();
+  if(r.from==="gps")return pos?[pos.latitude,pos.longitude]:null;
+  if(r.from==="grid")return r.fll;
+  var st=stById(+r.from.slice(3));return st?st.ll:null;
+}
+function rtFromName(){var r=rtState();if(r.from==="gps")return"your GPS location";if(r.from==="grid")return r.fll?mgrs(r.fll[0],r.fll[1])[0]:"the grid";var st=stById(+r.from.slice(3));return st?lab(st):"the station"}
+/* Drop (or move) the destination pin. */
+function rtSetTo(ll,go,quiet){
+  var r=rtState();r.to=[+ll[0].toFixed(6),+ll[1].toFixed(6)];msave();
+  $("rtto").value=mgrs(ll[0],ll[1])[0];
+  if(map){
+    if(!rtPinM){
+      rtPinM=L.marker(r.to,{draggable:true,zIndexOffset:950,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin rtpin">Pin</div>'}),title:"Route destination (drag to move)"}).addTo(map);
+      rtPinM.on("dragend",function(){var p=rtPinM.getLatLng();rtSetTo([p.lat,p.lng],!!RT)});
+    }else rtPinM.setLatLng(r.to);
+  }
+  if(quiet)return;
+  if(go)rtGo();
+  else rtMsg("Pin dropped at <b>"+mgrs(ll[0],ll[1])[0]+"</b>. Choose where to start from and how you're travelling, then tap Get route.");
+  $("rtt").scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function rtClear(all){
+  rtRun++;RT=null;
+  if(map){if(rtLine){map.removeLayer(rtLine);rtLine=null}if(rtStartM){map.removeLayer(rtStartM);rtStartM=null}}
+  $("rtstepsw").hidden=true;$("rtsteps").innerHTML="";$("rtext").hidden=true;
+  if(all){if(rtPinM&&map){map.removeLayer(rtPinM);rtPinM=null}rtState().to=null;msave();$("rtto").value="";rtMsg("")}
+}
+$("rtclr").onclick=function(){rtClear(true)};
+$("rtfrom").onchange=function(){var r=rtState();r.from=this.value;msave();$("rtfgw").hidden=r.from!=="grid";if(RT)rtGo()};
+function rtSetFromGrid(){var ll=parseCoord($("rtfg").value);if(!ll){rtMsg(esc(BADC));return}rtState().fll=ll;msave();$("rtfg").value=mgrs(ll[0],ll[1])[0];if(rtState().to)rtGo()}
+$("rtfggo").onclick=rtSetFromGrid;
+$("rtfg").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();rtSetFromGrid()}};
+function rtToFromBox(){var ll=parseCoord($("rtto").value);if(!ll){rtMsg(esc(BADC));return}rtSetTo(ll,false);if(map)map.panTo(ll)}
+$("rttogo").onclick=rtToFromBox;
+$("rtto").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();rtToFromBox()}};
+Array.prototype.forEach.call(document.querySelectorAll("[data-rm]"),function(b){b.onclick=function(){rtState().mode=b.getAttribute("data-rm");msave();rtFill();if(RT)rtGo()}});
+$("rtgo").onclick=function(){rtGo()};
+$("rtswap").onclick=function(){
+  var r=rtState(),a=rtFromLL();
+  if(!a||!r.to){rtMsg("Set both ends first.");return}
+  var to=r.to;r.from="grid";r.fll=to;rtFromOpts();rtSetTo(a,true);
+};
+function durTxt(s){var m=Math.round(s/60);return m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min"}
+/* Height gained and lost along a line of points, from the terrain tiles. */
+function climbOf(pts){
+  var b={s:90,n:-90,w:180,e:-180};pts.forEach(function(p){b.s=Math.min(b.s,p[0]);b.n=Math.max(b.n,p[0]);b.w=Math.min(b.w,p[1]);b.e=Math.max(b.e,p[1])});
+  b.s-=.003;b.n+=.003;b.w-=.003;b.e+=.003;var z=pickZoom(b,40);
+  return loadArea(b,z).then(function(st){
+    if(!st.good)return null;
+    var up=0,dn=0,hi=-1e9,hiP=null,prev=null,acc=0,last=pts[0];
+    var sample=[pts[0]];
+    for(var i=1;i<pts.length;i++){var d=gdist(last,pts[i]);acc+=d;last=pts[i];if(acc>=60||i===pts.length-1){sample.push(pts[i]);acc=0}}
+    sample.forEach(function(p){var h=elev(p[0],p[1],z);if(h>hi){hi=h;hiP=p}if(prev!=null){var dh=h-prev;if(Math.abs(dh)>=2){if(dh>0)up+=dh;else dn-=dh;prev=h}}else prev=h});
+    return{up:up,dn:dn,hi:hi,hiP:hiP,h0:elev(pts[0][0],pts[0][1],z),h1:elev(pts[pts.length-1][0],pts[pts.length-1][1],z)};
+  });
+}
+function osrmURL(mode,a,b){
+  var c=a[1].toFixed(6)+","+a[0].toFixed(6)+";"+b[1].toFixed(6)+","+b[0].toFixed(6),q="?overview=full&geometries=geojson&steps=true";
+  var u=["https://routing.openstreetmap.de/routed-"+mode+"/route/v1/driving/"+c+q];
+  if(mode==="car")u.push("https://router.project-osrm.org/route/v1/driving/"+c+q);
+  return u;
+}
+function osrmFetch(mode,a,b){
+  var urls=osrmURL(mode,a,b),i=0;
+  function go(){return fetch(urls[i]).then(function(r){return r.json()}).then(function(j){if(j.code!=="Ok"||!j.routes||!j.routes.length){var e=new Error(j.code||"NoRoute");e.code=j.code;throw e}return j})
+    .catch(function(e){if(e.code&&e.code!=="Ok")throw e;if(++i<urls.length)return go();throw e})}
+  return go();
+}
+function stepTxt(s){
+  var m=s.maneuver||{},mod=m.modifier||"",nm=s.name?s.name:(s.ref||""),onto=nm?" onto "+nm:"",on=nm?" on "+nm:"";
+  switch(m.type){
+    case"depart":return"Head "+dirTxt(m.bearing_after||0)+on;
+    case"arrive":return"Arrive at the pin"+(mod&&mod!=="straight"?" (on your "+mod.replace("slight ","")+")":"");
+    case"roundabout":case"rotary":return"At the roundabout, take exit "+(m.exit||"")+onto;
+    case"turn":return"Turn "+mod+onto;
+    case"new name":return"Continue"+onto;
+    case"continue":return(mod&&mod!=="straight"?"Bear "+mod.replace("slight ",""):"Continue straight")+on;
+    case"fork":return"Keep "+mod.replace("slight ","")+" at the fork"+onto;
+    case"end of road":return"At the end of the road, turn "+mod+onto;
+    case"merge":return"Merge "+mod+onto;
+    case"on ramp":return"Take the ramp "+mod+onto;
+    case"off ramp":return"Take the exit "+mod+onto;
+    default:return(m.type?m.type.charAt(0).toUpperCase()+m.type.slice(1):"Continue")+(mod?" "+mod:"")+onto;
+  }
+}
+function rtGo(){
+  if(!map)return;
+  var r=rtState(),a=rtFromLL(),b=r.to;
+  if(!b){rtMsg("Drop a pin first: set tapping to Route to and tap the map, or type a grid in To.");return}
+  if(!a){rtMsg(r.from==="gps"?"No GPS fix yet. Pick a station or a grid to start from instead.":r.from==="grid"?"Type the grid to start from, then tap Set.":"That station no longer exists.");return}
+  var D=gdist(a,b);if(D<5){rtMsg("The start and the pin are in the same place.");return}
+  rtClear(false);var id=++rtRun,mode=r.mode;
+  rtStartM=L.marker(a,{interactive:false,zIndexOffset:940,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin rtpin rtst">Start</div>'})}).addTo(map);
+  if(mode==="direct"){
+    var n=Math.max(2,Math.min(400,Math.ceil(D/50))),pts=[];for(var i=0;i<=n;i++){var f=i/n;pts.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}
+    rtLine=L.polyline([a,b],{className:"rtline",weight:4,dashArray:"10 8",interactive:false}).addTo(map);
+    map.fitBounds(L.latLngBounds([a,b]),{padding:[40,40],maxZoom:16});
+    rtMsg("Working out the straight line…");
+    climbOf(pts).then(function(c){
+      if(id!==rtRun)return;
+      var brg=gbear(a,b),back=(brg+180)%360,t=D/(5000/3600)+(c?c.up/600*3600:0);
+      RT={mode:mode,D:D,brg:brg,c:c,a:a,b:b,t:t};
+      rtRender();
+    });
+    return;
+  }
+  rtMsg("Finding a "+{car:"driving",foot:"walking",bike:"cycling"}[mode]+" route from "+esc(rtFromName())+"…");
+  osrmFetch(mode,a,b).then(function(j){
+    if(id!==rtRun)return;
+    var rt=j.routes[0],pts=rt.geometry.coordinates.map(function(c){return[c[1],c[0]]});
+    rtLine=L.polyline(pts,{className:"rtline",weight:5,interactive:false}).addTo(map);
+    map.fitBounds(rtLine.getBounds(),{padding:[40,40],maxZoom:16});
+    var steps=[];(rt.legs||[]).forEach(function(l){(l.steps||[]).forEach(function(s){steps.push(s)})});
+    var wp=j.waypoints||[];
+    RT={mode:mode,D:rt.distance,t:rt.duration,steps:steps,a:a,b:b,offA:wp[0]?wp[0].distance:0,offB:wp[1]?wp[1].distance:0,c:undefined};
+    rtRender();
+    climbOf(pts).then(function(c){if(id!==rtRun||!RT)return;RT.c=c;rtRender()});
+  }).catch(function(e){
+    if(id!==rtRun)return;
+    if(map&&rtStartM){map.removeLayer(rtStartM);rtStartM=null}
+    rtMsg(e&&e.code==="NoRoute"?"No "+{car:"road",foot:"path",bike:"cycle"}[mode]+" route found between these points. Try another way of travelling, or Straight line.":
+      e&&e.code==="NoSegment"?"One end is too far from any mapped road or path. Try Straight line.":
+      "Couldn't reach the routing service. Check your internet connection and try again. Straight line works offline once terrain has loaded.");
+  });
+}
+function rtRender(){
+  var R=RT;if(!R)return;
+  var how={car:"Drive",foot:"Walk",bike:"Bike",direct:"Straight line"}[R.mode],h="";
+  h+="<b>"+how+"</b> from "+esc(rtFromName())+" to the pin at "+mgrs(R.b[0],R.b[1])[0]+"<br>";
+  if(R.mode==="direct"){
+    h+="Distance <b>"+distTxt(R.D)+"</b> · Bearing <b>"+brgTxt(R.brg)+"</b> ("+Math.round(R.brg*6400/360)%6400+" mils) · Back bearing "+brgTxt((R.brg+180)%360)+" ("+Math.round(((R.brg+180)%360)*6400/360)%6400+" mils)<br>";
+    h+="On foot, about <b>"+durTxt(R.t)+"</b> ("+(imp()?"Naismith's rule: about 3 mph plus 1 hour per 2,000 ft of climb":"Naismith's rule: 5 km/h plus 1 hour per 600 m of climb")+")";
+  }else{
+    h+="Distance <b>"+distTxt(R.D)+"</b> · Time about <b>"+durTxt(R.t)+"</b>";
+    var off=[];if(R.offA>50)off.push("the start is "+distTxt(R.offA)+" from the nearest "+(R.mode==="car"?"road":"path"));if(R.offB>50)off.push("the pin is "+distTxt(R.offB)+" from it");
+    if(off.length)h+="<br><span class=\"sub\">Note: "+off.join("; ")+", so you'll need to cover that on foot.</span>";
+  }
+  if(R.c===undefined)h+="<br><span class=\"sub\">Working out the climb…</span>";
+  else if(R.c)h+="<br>Climb <b>"+elTxt(R.c.up)+"</b> up, <b>"+elTxt(R.c.dn)+"</b> down · start "+elTxt(R.c.h0)+", pin "+elTxt(R.c.h1)+", highest "+elTxt(R.c.hi);
+  rtMsg(h);
+  var ol=$("rtsteps");ol.innerHTML="";
+  if(R.steps&&R.steps.length){
+    R.steps.forEach(function(s){var li=document.createElement("li");li.textContent=stepTxt(s)+(s.distance>0&&s.maneuver.type!=="arrive"?" · "+distTxt(s.distance):"");ol.appendChild(li)});
+    $("rtstepsw").hidden=false;
+  }else $("rtstepsw").hidden=true;
+  var ex=$("rtext");ex.innerHTML="";
+  if(R.mode!=="direct"){
+    var tm={car:"driving",foot:"walking",bike:"bicycling"}[R.mode],a=document.createElement("a");
+    a.className="btn sm";a.target="_blank";a.rel="noopener";a.textContent="Open in Google Maps";
+    a.href="https://www.google.com/maps/dir/?api=1&origin="+R.a[0].toFixed(6)+","+R.a[1].toFixed(6)+"&destination="+R.b[0].toFixed(6)+","+R.b[1].toFixed(6)+"&travelmode="+tm;
+    ex.appendChild(a);ex.hidden=false;
+  }else ex.hidden=true;
+}
+/* "Route here" from other parts of the app */
+function routeHere(ll){if(ms.tab!=="map")showTab("map");rtSetTo(ll,false);if(map)map.panTo(ll)}
+
+/* =====================================================================
+   FLIGHTS TAB: live aircraft in and out of an area
+   ===================================================================== */
+var FLD={c:null,r:50,flt:"all",auto:true};
+var flG=null,flTimer=0,flRun=0,FLT={},flSel=null,flSrc=0,flLast=0,flAgeT=0,FLSRC=["adsb.lol","adsb.fi","airplanes.live"];
+var FLST={arr:"Arriving",dep:"Departing",pass:"Passing through",gnd:"On the ground",emg:"Emergency squawk"};
+function flState(){if(!ms.fl||typeof ms.fl!=="object")ms.fl={};for(var k in FLD)if(!(k in ms.fl))ms.fl[k]=FLD[k];return ms.fl}
+function flMsg(h){$("flmsg").innerHTML=h}
+function flFill(){var s=flState();$("flr").value=kmDisp(s.r);$("flflt").value=s.flt;$("flauto").checked=s.auto;$("flc").textContent=s.c?mgrs(s.c[0],s.c[1])[0]:"Not set"}
+function flRead(){var s=flState();s.r=kmRead("flr",s.r,2,460);s.flt=$("flflt").value;s.auto=$("flauto").checked;msave()}
+$("flr").addEventListener("change",function(){flRead();flDrawArea();flFetch()});
+$("flflt").addEventListener("change",function(){flRead();flRender()});
+$("flauto").addEventListener("change",function(){flRead();flSchedule()});
+$("flrun").onclick=function(){flFetch()};
+function flSetCentre(ll){var s=flState();s.c=[+ll[0].toFixed(6),+ll[1].toFixed(6)];msave();$("flc").textContent=mgrs(ll[0],ll[1])[0];flDrawArea();FLT={};flG&&flG.eachLayer(function(l){if(l!==flG._area&&l!==flG._cm)flG.removeLayer(l)});flFetch()}
+function flGoTo(ll){flSetCentre(ll);if(map)map.fitBounds(L.latLng(ll).toBounds(flState().r*2100))}
+function flFromBox(){var ll=parseCoord($("flgr").value);if(!ll){flMsg(esc(BADC));return}$("flgr").value="";flGoTo(ll)}
+$("flgo").onclick=flFromBox;
+$("flgr").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();flFromBox()}};
+$("flgps").onclick=function(){if(!pos){flMsg("No GPS fix yet.");return}flGoTo([pos.latitude,pos.longitude])};
+$("flsel").onclick=function(){var st=selSt();if(!st){flMsg("There are no stations on the Map tab yet.");return}flGoTo(st.ll)};
+$("flctr").onclick=function(){if(!map)return;var c=map.getCenter();flSetCentre([c.lat,c.lng])};
+$("fldetx").onclick=function(){flSel=null;$("fldett").hidden=true;flRender()};
+function flDrawArea(){
+  if(!map||!flG)return;var s=flState();
+  if(flG._area){flG.removeLayer(flG._area);flG.removeLayer(flG._cm)}flG._area=flG._cm=null;
+  if(!s.c)return;
+  flG._area=L.circle(s.c,{radius:s.r*1000,className:"flarea",weight:2,dashArray:"8 6",fill:false,interactive:false}).addTo(flG);
+  flG._cm=L.marker(s.c,{interactive:false,zIndexOffset:700,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin cpin">Area</div>'})}).addTo(flG);
+}
+function flShow(on){
+  if(!map)return;if(!flG)flG=L.layerGroup();
+  if(on){if(!map.hasLayer(flG))flG.addTo(map);flDrawArea();if(flState().c&&Date.now()-flLast>10000)flFetch();else flSchedule();flAge()}
+  else{if(map.hasLayer(flG))map.removeLayer(flG);clearTimeout(flTimer);clearInterval(flAgeT)}
+}
+function flSchedule(){clearTimeout(flTimer);var s=flState();if(ms.tab==="flights"&&s.auto&&s.c&&!document.hidden)flTimer=setTimeout(flFetch,15000)}
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&ms.tab==="flights"&&flState().c&&Date.now()-flLast>15000)flFetch()});
+function flAge(){clearInterval(flAgeT);var f=function(){$("flage").textContent=flLast?"Updated "+Math.round((Date.now()-flLast)/1000)+" s ago from "+FLSRC[flSrc]:""};f();flAgeT=setInterval(f,1000)}
+var FLAPI=[
+  function(c,nm){return"https://api.adsb.lol/v2/lat/"+c[0].toFixed(4)+"/lon/"+c[1].toFixed(4)+"/dist/"+nm},
+  function(c,nm){return"https://opendata.adsb.fi/api/v2/lat/"+c[0].toFixed(4)+"/lon/"+c[1].toFixed(4)+"/dist/"+nm},
+  function(c,nm){return"https://api.airplanes.live/v2/point/"+c[0].toFixed(4)+"/"+c[1].toFixed(4)+"/"+nm}
+];
+function flGet(c,nm){
+  var i=0;
+  function go(){var k=(flSrc+i)%FLAPI.length;return fetch(FLAPI[k](c,nm)).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){flSrc=k;return j}).catch(function(e){if(++i<FLAPI.length)return go();throw e})}
+  return go();
+}
+function angDiff(a,b){var d=Math.abs(((a-b)%360+540)%360-180);return d}
+function flClass(a,c){
+  if(a.gnd)return"gnd";
+  var vr=a.vr||0,toC=gbear([a.lat,a.lon],c),hd=a.trk;
+  var toward=hd!=null&&angDiff(hd,toC)<70,away=hd!=null&&angDiff(hd,toC)>110;
+  if(vr<=-300&&(toward||a.alt<12000))return"arr";
+  if(vr>=300&&(away||a.alt<12000))return"dep";
+  if(a.alt<3000&&vr<=-150)return"arr";
+  if(a.alt<3000&&vr>=150)return"dep";
+  return"pass";
+}
+function flFetch(){
+  var s=flState();if(!s.c||!map)return;
+  clearTimeout(flTimer);var id=++flRun,nm=Math.min(250,Math.max(1,Math.ceil(s.r/1.852)));
+  $("flrun").disabled=true;if(!flLast)flMsg("Looking for aircraft within "+rTxt(s.r)+"…");
+  flGet(s.c,nm).then(function(j){
+    if(id!==flRun)return;
+    var seen={},now=Date.now();
+    (j.ac||j.aircraft||[]).forEach(function(r){
+      if(r.lat==null||r.lon==null)return;
+      var hex=r.hex||"",gnd=r.alt_baro==="ground",alt=gnd?0:(typeof r.alt_baro==="number"?r.alt_baro:(r.alt_geom||0));
+      var a=FLT[hex]||(FLT[hex]={hex:hex,trail:[]});
+      a.lat=r.lat;a.lon=r.lon;a.gnd=gnd;a.alt=alt;a.gs=r.gs;a.trk=r.track!=null?r.track:r.true_heading;a.vr=r.baro_rate!=null?r.baro_rate:r.geom_rate;
+      a.cs=(r.flight||"").trim();a.reg=r.r||"";a.type=r.t||"";a.desc=r.desc||"";a.sq=r.squawk||"";a.cat=r.category||"";a.op=r.ownOp||"";
+      a.mil=!!((r.dbFlags||0)&1);a.emg=(r.emergency&&r.emergency!=="none")||/^(7500|7600|7700)$/.test(a.sq);
+      a.D=gdist(s.c,[a.lat,a.lon]);a.brg=gbear(s.c,[a.lat,a.lon]);a.st=flClass(a,s.c);a.t=now;a.miss=0;
+      var lp=a.trail[a.trail.length-1];if(!lp||gdist(lp,[a.lat,a.lon])>150){a.trail.push([a.lat,a.lon]);if(a.trail.length>40)a.trail.shift()}
+      seen[hex]=1;
+    });
+    for(var h in FLT)if(!seen[h]&&++FLT[h].miss>2){flDrop(h)}
+    flLast=now;$("flrun").disabled=false;flAge();flRender();flSchedule();
+  }).catch(function(){
+    if(id!==flRun)return;$("flrun").disabled=false;
+    flMsg("Couldn't reach the flight tracking services. Check your internet connection; it will try again"+(s.auto?" in 15 seconds.":" when you tap Refresh now."));
+    flSchedule();
+  });
+}
+function flDrop(h){var a=FLT[h];if(!a)return;if(flG){if(a.m)flG.removeLayer(a.m);if(a.pl)flG.removeLayer(a.pl)}delete FLT[h];if(flSel===h){flSel=null;$("fldett").hidden=true}}
+function flPass(a){
+  var f=flState().flt;
+  return f==="all"||(f==="arrdep"&&(a.st==="arr"||a.st==="dep"))||(f==="low10"&&!a.gnd&&a.alt<10000)||(f==="low3"&&!a.gnd&&a.alt<3000)||(f==="mil"&&a.mil)||(f==="ground"&&a.gnd)||a.emg;
+}
+function altTxt(a){if(a.gnd)return"on the ground";var ft=Math.round(a.alt/100)*100;return imp()?ft.toLocaleString()+" ft":Math.round(ft*FT/10)*10+" m ("+ft.toLocaleString()+" ft)"}
+function spdTxt(kt){if(kt==null)return"—";kt=Math.round(kt);return kt+" kt ("+(imp()?Math.round(kt*1.15078)+" mph":Math.round(kt*1.852)+" km/h")+")"}
+function vrTxt(v){if(v==null||Math.abs(v)<150)return"level";return(v>0?"climbing ":"descending ")+Math.abs(Math.round(v/50)*50).toLocaleString()+" ft/min"}
+function flName(a){return a.cs||a.reg||a.hex.toUpperCase()}
+var PLANE='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 1.5c.8 0 1.3.9 1.3 2.2v5.4l8.2 4.6v2.1l-8.2-2.5v4.8l2.4 1.8v1.7L12 20.6l-3.7 1v-1.7l2.4-1.8v-4.8l-8.2 2.5v-2.1l8.2-4.6V3.7c0-1.3.5-2.2 1.3-2.2z"/></svg>';
+function flRender(){
+  if(!map)return;
+  var s=flState(),list=[],cnt={arr:0,dep:0,pass:0,gnd:0},label=Object.keys(FLT).length<=35;
+  for(var h in FLT){
+    var a=FLT[h];cnt[a.st]++;
+    var show=flPass(a),cls="acf fl-"+(a.emg?"emg":a.st)+(a.hex===flSel?" sel":"");
+    if(show){
+      list.push(a);
+      var html='<div class="'+cls+'"><span class="acr" style="transform:rotate('+(a.trk||0)+'deg)">'+PLANE+'</span>'+(label||a.hex===flSel?'<span class="acl">'+esc(flName(a))+(a.gnd?"":" "+Math.round(a.alt/100))+'</span>':"")+'</div>';
+      var icon=L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:html});
+      if(!a.m){a.m=L.marker([a.lat,a.lon],{icon:icon,keyboard:false,zIndexOffset:a.emg?2000:500}).addTo(flG);(function(hh){a.m.on("click",function(){flSelect(hh)})})(a.hex)}
+      else{a.m.setLatLng([a.lat,a.lon]);a.m.setIcon(icon);if(!flG.hasLayer(a.m))a.m.addTo(flG)}
+      if(a.trail.length>1){if(!a.pl)a.pl=L.polyline(a.trail,{className:"actrail fl-"+a.st,weight:2,opacity:.7,interactive:false}).addTo(flG);else{a.pl.setLatLngs(a.trail);if(!flG.hasLayer(a.pl))a.pl.addTo(flG)}}
+    }else{if(a.m&&flG.hasLayer(a.m))flG.removeLayer(a.m);if(a.pl&&flG.hasLayer(a.pl))flG.removeLayer(a.pl)}
+  }
+  var n=Object.keys(FLT).length;
+  flMsg(n?"<b>"+n+"</b> aircraft within "+rTxt(s.r)+": <b>"+cnt.arr+"</b> arriving, <b>"+cnt.dep+"</b> departing, <b>"+cnt.pass+"</b> passing through, <b>"+cnt.gnd+"</b> on the ground."+(list.length<n?" Showing "+list.length+" with this filter.":""):
+    flLast?"No aircraft are being reported within "+rTxt(s.r)+" right now. Try a larger radius.":"");
+  list.sort(function(x,y){return(y.emg-x.emg)||(x.D-y.D)});
+  var box=$("fllist");box.innerHTML="";
+  list.slice(0,80).forEach(function(a){
+    var row=document.createElement("button");row.type="button";row.className="lkrow"+(a.hex===flSel?" on":"");
+    row.innerHTML='<span class="bd fbd fl-'+(a.emg?"emg":a.st)+'"></span><span class="lkn"></span><span class="lkd num"></span><span class="lkm num"></span>';
+    row.children[1].textContent=flName(a)+(a.type?" · "+a.type:"");
+    row.children[2].textContent=dist1(a.D)+" "+brgTxt(a.brg);
+    row.children[3].textContent=a.gnd?"GND":"FL"+String(Math.max(0,Math.round(a.alt/100))).padStart(3,"0");
+    row.title=(a.emg?FLST.emg+". ":"")+FLST[a.st]+", "+altTxt(a)+", "+vrTxt(a.vr);
+    row.onclick=function(){flSelect(a.hex,true)};
+    box.appendChild(row);
+  });
+  if(!list.length&&n)box.innerHTML='<div class="sub">No aircraft match this filter.</div>';
+  if(flSel&&FLT[flSel])flDetail();
+  var lg=$("fllg");lg.innerHTML="";
+  [["arr","Arriving (descending, heading in)"],["dep","Departing (climbing, heading out)"],["pass","Passing through"],["gnd","On the ground"],["emg","Emergency squawk 7500, 7600 or 7700"]].forEach(function(x){
+    var d=document.createElement("div");d.className="lgr";var k=document.createElement("span");k.className="bd fbd fl-"+x[0];d.appendChild(k);d.appendChild(document.createTextNode(x[1]));lg.appendChild(d);
+  });
+}
+var SQK={"7500":"unlawful interference (hijack)","7600":"radio failure","7700":"general emergency"};
+function flSelect(h,pan){
+  flSel=h;var a=FLT[h];if(!a)return;
+  $("fldett").hidden=false;flRender();
+  if(pan)map.panTo([a.lat,a.lon]);
+  if(!a.route&&a.cs&&!a.rtTried){a.rtTried=true;flRoute(a)}
+  $("fldett").scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function flDetail(){
+  var a=FLT[flSel];if(!a)return;
+  $("fldeth").textContent=flName(a);
+  var h=[];
+  if(a.emg)h.push("<b>Emergency</b> Squawking "+esc(a.sq)+(SQK[a.sq]?" ("+SQK[a.sq]+")":""));
+  h.push("<b>Status</b> "+FLST[a.st]+" · "+altTxt(a)+" · "+vrTxt(a.vr));
+  h.push("<b>Speed</b> "+spdTxt(a.gs)+" · heading "+(a.trk!=null?brgTxt(a.trk):"—"));
+  h.push("<b>Position</b> "+mgrs(a.lat,a.lon)[0]+" · "+distTxt(a.D)+" "+brgTxt(a.brg)+" from the centre");
+  h.push("<b>Aircraft</b> "+esc([a.desc||a.type,a.reg].filter(Boolean).join(" · ")||"Type not known")+(a.mil?" · military":"")+(a.op?" · "+esc(a.op):""));
+  h.push("<b>Codes</b> Callsign "+esc(a.cs||"—")+" · ICAO hex "+esc(a.hex.toUpperCase())+" · squawk "+esc(a.sq||"—"));
+  if(a.route)h.push("<b>Route</b> "+esc(a.route)+" <span class=\"sub\">(from the callsign database, may be wrong)</span>");
+  else if(a.cs&&!a.rtDone)h.push("<span class=\"sub\">Looking up route…</span>");
+  else if(a.cs)h.push("<span class=\"sub\">Route not known for this callsign.</span>");
+  $("fldet").innerHTML=h.join("<br>");
+}
+function flRoute(a){
+  fetch("https://api.adsb.lol/api/0/routeset",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({planes:[{callsign:a.cs,lat:a.lat,lng:a.lon}]})})
+    .then(function(r){if(!r.ok)throw 0;return r.json()})
+    .then(function(j){
+      var x=Array.isArray(j)?j[0]:null;
+      if(x&&x._airports&&x._airports.length>1&&x.plausible!==false&&x.plausible!==0){
+        a.route=x._airports.map(function(p){return(p.name||p.location||"")+(p.iata?" ("+p.iata+")":p.icao?" ("+p.icao+")":"")}).join(" → ");
+      }else if(x&&x._airport_codes_iata&&x.plausible!==false&&x.plausible!==0)a.route=x._airport_codes_iata.replace(/-/g," → ");
+    }).catch(function(){}).then(function(){a.rtDone=true;if(flSel===a.hex)flDetail()});
+}
+
 /* ---- Start-up ---- */
 try{var s=JSON.parse(localStorage.getItem("zc2")||"null");if(s&&SW[s.c]){cur=s.c;night=!!s.n}if(s&&FM[s.f])fmt=s.f;}catch(e){}
-loadState();fillForm();fillCell();svFill();
+loadState();fillForm();fillCell();svFill();rtFill();flFill();
 apply();render();
 renderList();fillEditor();renderLinks();covHint();
-showTab(ms.tab==="map"||ms.tab==="survey"?ms.tab:"time");
+showTab(["map","survey","flights"].indexOf(ms.tab)>=0?ms.tab:"time");
 })();
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
   var waitingSW=null,reloading=false,hadCtl=!!navigator.serviceWorker.controller;
