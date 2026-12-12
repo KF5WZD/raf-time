@@ -21,5 +21,16 @@ Road and path routes from the FOSSGIS OSRM servers (routing.openstreetmap.de), w
 ## Flights
 Live ADS-B positions from adsb.lol (ODbL), adsb.fi, airplanes.live and OpenSky Network, tried in turn. Routes from the adsb.lol callsign database.
 
+## Flight data relay (needed for the Flights tab)
+Browsers block web pages from reading the flight services directly, so the Flights tab fetches through a small Cloudflare Worker. The code is in `flight-relay-worker.js` (keep it out of the GitHub site folder; it runs on Cloudflare).
+
+1. Sign in at dash.cloudflare.com (the free plan is fine).
+2. Go to **Workers & Pages** > **Create** > **Create Worker**. Name it, for example, `raf-flights`, and tap **Deploy** to create it with the starter code.
+3. Tap **Edit code**, delete everything in the editor, paste the whole of `flight-relay-worker.js`, and tap **Deploy**.
+4. Copy the worker's address, for example `https://raf-flights.yourname.workers.dev`. Opening it in a browser should say "RAF TIME flight relay is running."
+5. In RAF TIME open **Flights** > **Flight data relay**, paste the address, tap **Save**, then **Test relay**.
+
+Optional: to stop other websites using your relay, put your site's address (for example `https://yourname.github.io`) in `ALLOWED_ORIGINS` in the worker code and deploy again. The relay only ever fetches from the four flight services, so it can't be used to reach other sites. An existing relay works too if it takes `?url=` plus an encoded address, or if you enter its address with `{url}` where the flight service address should go.
+
 ## Map data
 Esri World Imagery, OpenTopoMap and OpenStreetMap. Maps, terrain and tower lookups need an internet connection.
