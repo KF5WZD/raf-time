@@ -19,7 +19,7 @@ Candidate spots within the survey radius are shortlisted from terrain (high poin
 Road and path routes from the FOSSGIS OSRM servers (routing.openstreetmap.de), with router.project-osrm.org as a backup for driving. Straight line gives bearing, distance, climb and Naismith walking time.
 
 ## Flights
-Live ADS-B positions from adsb.lol (ODbL), adsb.fi and airplanes.live, tried in turn. Routes from the adsb.lol callsign database.
+Live ADS-B positions from adsb.lol (ODbL), adsb.fi, airplanes.live and OpenSky Network, tried in turn. Routes from the adsb.lol callsign database.
 
 ## Map data
 Esri World Imagery, OpenTopoMap and OpenStreetMap. Maps, terrain and tower lookups need an internet connection.

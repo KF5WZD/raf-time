@@ -523,7 +523,7 @@ html[data-night="1"] .fbd.fl-arr{background:#ff3030}html[data-night="1"] .fbd.fl
     <div id="fllist" class="links"></div>
    </section>
 
-   <p class="sub" style="margin:0 4px">Live positions come from the open ADS-B networks adsb.lol (ODbL), adsb.fi and airplanes.live, so you only see aircraft that broadcast ADS-B and are heard by a volunteer receiver. Many military and some private aircraft don't broadcast, or hide their identity. Arriving and departing are worked out from each aircraft's climb or descent and whether it's heading toward or away from the centre. Routes come from a community callsign database and can be wrong. Updating sends the area's location to these services.</p>
+   <p class="sub" style="margin:0 4px">Live positions come from the open ADS-B networks adsb.lol (ODbL), adsb.fi, airplanes.live and, as a last resort, OpenSky Network (updated every 60 seconds), so you only see aircraft that broadcast ADS-B and are heard by a volunteer receiver. Many military and some private aircraft don't broadcast, or hide their identity. Arriving and departing are worked out from each aircraft's climb or descent and whether it's heading toward or away from the centre. Routes come from a community callsign database and can be wrong. Updating sends the area's location to these services.</p>
   </div>
  </div>
 </div>
@@ -2327,7 +2327,8 @@ function routeHere(ll){if(ms.tab!=="map")showTab("map");rtSetTo(ll,false);if(map
    FLIGHTS TAB: live aircraft in and out of an area
    ===================================================================== */
 var FLD={c:null,r:50,flt:"all",auto:true};
-var flG=null,flTimer=0,flRun=0,FLT={},flSel=null,flSrc=0,flLast=0,flAgeT=0,FLSRC=["adsb.lol","adsb.fi","airplanes.live"];
+var flNote="",flErr=[];
+var flG=null,flTimer=0,flRun=0,FLT={},flSel=null,flSrc=0,flLast=0,flAgeT=0,FLSRC=["adsb.lol","adsb.fi","airplanes.live","OpenSky Network"];
 var FLST={arr:"Arriving",dep:"Departing",pass:"Passing through",gnd:"On the ground",emg:"Emergency squawk"};
 function flState(){if(!ms.fl||typeof ms.fl!=="object")ms.fl={};for(var k in FLD)if(!(k in ms.fl))ms.fl[k]=FLD[k];return ms.fl}
 function flMsg(h){$("flmsg").innerHTML=h}
@@ -2337,7 +2338,7 @@ $("flr").addEventListener("change",function(){flRead();flDrawArea();flFetch()});
 $("flflt").addEventListener("change",function(){flRead();flRender()});
 $("flauto").addEventListener("change",function(){flRead();flSchedule()});
 $("flrun").onclick=function(){flFetch()};
-function flSetCentre(ll){var s=flState();s.c=[+ll[0].toFixed(6),+ll[1].toFixed(6)];msave();$("flc").textContent=mgrs(ll[0],ll[1])[0];flDrawArea();FLT={};flG&&flG.eachLayer(function(l){if(l!==flG._area&&l!==flG._cm)flG.removeLayer(l)});flFetch()}
+function flSetCentre(ll){flNote="";var s=flState();s.c=[+ll[0].toFixed(6),+ll[1].toFixed(6)];msave();$("flc").textContent=mgrs(ll[0],ll[1])[0];flDrawArea();FLT={};flG&&flG.eachLayer(function(l){if(l!==flG._area&&l!==flG._cm)flG.removeLayer(l)});flFetch()}
 function flGoTo(ll){flSetCentre(ll);if(map)map.fitBounds(L.latLng(ll).toBounds(flState().r*2100))}
 function flFromBox(){var ll=parseCoord($("flgr").value);if(!ll){flMsg(esc(BADC));return}$("flgr").value="";flGoTo(ll)}
 $("flgo").onclick=flFromBox;
@@ -2355,20 +2356,44 @@ function flDrawArea(){
 }
 function flShow(on){
   if(!map)return;if(!flG)flG=L.layerGroup();
-  if(on){if(!map.hasLayer(flG))flG.addTo(map);flDrawArea();if(flState().c&&Date.now()-flLast>10000)flFetch();else flSchedule();flAge()}
+  if(on){
+    if(!map.hasLayer(flG))flG.addTo(map);
+    if(!flState().c){
+      var c=pos?[pos.latitude,pos.longitude]:[map.getCenter().lat,map.getCenter().lng];
+      flSetCentre(c);map.fitBounds(L.latLng(c).toBounds(flState().r*2100));
+      flNote=pos?"Area set to your GPS location. Tap the map to move it.":"Area set to the map centre (no GPS fix yet). Tap the map to move it.";
+      flAge();return;
+    }
+    flDrawArea();if(Date.now()-flLast>10000)flFetch();else flSchedule();flAge();
+  }
   else{if(map.hasLayer(flG))map.removeLayer(flG);clearTimeout(flTimer);clearInterval(flAgeT)}
 }
-function flSchedule(){clearTimeout(flTimer);var s=flState();if(ms.tab==="flights"&&s.auto&&s.c&&!document.hidden)flTimer=setTimeout(flFetch,15000)}
+function flSchedule(){clearTimeout(flTimer);var s=flState();if(ms.tab==="flights"&&s.auto&&s.c&&!document.hidden)flTimer=setTimeout(flFetch,flSrc===3?60000:15000)}
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&ms.tab==="flights"&&flState().c&&Date.now()-flLast>15000)flFetch()});
 function flAge(){clearInterval(flAgeT);var f=function(){$("flage").textContent=flLast?"Updated "+Math.round((Date.now()-flLast)/1000)+" s ago from "+FLSRC[flSrc]:""};f();flAgeT=setInterval(f,1000)}
 var FLAPI=[
   function(c,nm){return"https://api.adsb.lol/v2/lat/"+c[0].toFixed(4)+"/lon/"+c[1].toFixed(4)+"/dist/"+nm},
   function(c,nm){return"https://opendata.adsb.fi/api/v2/lat/"+c[0].toFixed(4)+"/lon/"+c[1].toFixed(4)+"/dist/"+nm},
-  function(c,nm){return"https://api.airplanes.live/v2/point/"+c[0].toFixed(4)+"/"+c[1].toFixed(4)+"/"+nm}
+  function(c,nm){return"https://api.airplanes.live/v2/point/"+c[0].toFixed(4)+"/"+c[1].toFixed(4)+"/"+nm},
+  function(c,nm){var b=bbox(c,nm*1852);return"https://opensky-network.org/api/states/all?lamin="+b.s.toFixed(4)+"&lomin="+b.w.toFixed(4)+"&lamax="+b.n.toFixed(4)+"&lomax="+b.e.toFixed(4)}
 ];
+/* OpenSky sends arrays in metric units; turn them into the same shape as the others. */
+function fromOpenSky(j){
+  return{ac:(j.states||[]).map(function(v){return{hex:v[0],flight:v[1]||"",lat:v[6],lon:v[5],alt_baro:v[8]?"ground":(v[7]!=null?v[7]/FT:(v[13]!=null?v[13]/FT:0)),gs:v[9]!=null?v[9]*1.94384:null,track:v[10],baro_rate:v[11]!=null?v[11]*196.85:null,squawk:v[14]||""}})};
+}
 function flGet(c,nm){
-  var i=0;
-  function go(){var k=(flSrc+i)%FLAPI.length;return fetch(FLAPI[k](c,nm)).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){flSrc=k;return j}).catch(function(e){if(++i<FLAPI.length)return go();throw e})}
+  var i=0,order=[0,1,2,3];flErr=[];
+  if(flSrc)order=[flSrc].concat(order.filter(function(x){return x!==flSrc}));
+  function why(e){
+    if(e&&e.status){var t="HTTP "+e.status;return e.status===401||e.status===403?t+": the service is refusing requests without a key or from this site":e.status===429?t+": too many requests, it will try again":t}
+    return e&&e.bad?"replied with something other than aircraft data":"blocked by the browser or unreachable";
+  }
+  function go(){
+    var k=order[i],ctl=window.AbortController?new AbortController():null,tm=ctl?setTimeout(function(){ctl.abort()},12000):0;
+    return fetch(FLAPI[k](c,nm),ctl?{signal:ctl.signal}:{}).then(function(r){clearTimeout(tm);if(!r.ok){var e=new Error("http");e.status=r.status;throw e}return r.json()})
+      .then(function(j){if(k===3)j=fromOpenSky(j);if(!j||!(j.ac||j.aircraft)){var e=new Error("bad");e.bad=true;throw e}flSrc=k;return j})
+      .catch(function(e){clearTimeout(tm);flErr.push(FLSRC[k]+": "+why(e));if(++i<order.length)return go();throw e});
+  }
   return go();
 }
 function angDiff(a,b){var d=Math.abs(((a-b)%360+540)%360-180);return d}
@@ -2404,7 +2429,7 @@ function flFetch(){
     flLast=now;$("flrun").disabled=false;flAge();flRender();flSchedule();
   }).catch(function(){
     if(id!==flRun)return;$("flrun").disabled=false;
-    flMsg("Couldn't reach the flight tracking services. Check your internet connection; it will try again"+(s.auto?" in 15 seconds.":" when you tap Refresh now."));
+    flMsg("<b>No flight data.</b> None of the flight tracking services answered:<br>"+flErr.map(esc).join("<br>")+"<br><span class=\"sub\">If every service says blocked or unreachable, check this device's internet connection, and turn off any ad or tracker blocker for this site. It will try again"+(s.auto?" in 15 seconds.":" when you tap Refresh now.")+"</span>");
     flSchedule();
   });
 }
@@ -2434,8 +2459,8 @@ function flRender(){
     }else{if(a.m&&flG.hasLayer(a.m))flG.removeLayer(a.m);if(a.pl&&flG.hasLayer(a.pl))flG.removeLayer(a.pl)}
   }
   var n=Object.keys(FLT).length;
-  flMsg(n?"<b>"+n+"</b> aircraft within "+rTxt(s.r)+": <b>"+cnt.arr+"</b> arriving, <b>"+cnt.dep+"</b> departing, <b>"+cnt.pass+"</b> passing through, <b>"+cnt.gnd+"</b> on the ground."+(list.length<n?" Showing "+list.length+" with this filter.":""):
-    flLast?"No aircraft are being reported within "+rTxt(s.r)+" right now. Try a larger radius.":"");
+  flMsg((flNote?esc(flNote)+"<br>":"")+(n?"<b>"+n+"</b> aircraft within "+rTxt(s.r)+": <b>"+cnt.arr+"</b> arriving, <b>"+cnt.dep+"</b> departing, <b>"+cnt.pass+"</b> passing through, <b>"+cnt.gnd+"</b> on the ground."+(list.length<n?" Showing "+list.length+" with this filter.":""):
+    flLast?"No aircraft are being reported within "+rTxt(s.r)+" right now. Try a larger radius.":""));
   list.sort(function(x,y){return(y.emg-x.emg)||(x.D-y.D)});
   var box=$("fllist");box.innerHTML="";
   list.slice(0,80).forEach(function(a){
