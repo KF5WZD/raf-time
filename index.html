@@ -223,6 +223,13 @@ html[data-night="1"] .flarea{stroke:#ff2a2a}
 html[data-night="1"] .acl{color:#ff2a2a;background:#000}
 html[data-night="1"] .fl-arr{color:#ff3030;stroke:#ff3030}html[data-night="1"] .fl-dep{color:#c01818;stroke:#c01818}html[data-night="1"] .fl-pass{color:#801010;stroke:#801010}html[data-night="1"] .fl-gnd{color:#500;stroke:#500}html[data-night="1"] .fl-emg{color:#ff6060;stroke:#ff6060}
 html[data-night="1"] .fbd.fl-arr{background:#ff3030}html[data-night="1"] .fbd.fl-dep{background:#c01818}html[data-night="1"] .fbd.fl-pass{background:#801010}html[data-night="1"] .fbd.fl-gnd{background:#500}html[data-night="1"] .fbd.fl-emg{background:#ff6060}
+.acf.trk .acr{width:30px;height:30px;color:#ffd23f;filter:drop-shadow(0 0 3px #000)}
+.acf.trk .acr svg{width:30px;height:30px}
+.acf.trk .acl{background:#ffd23f;color:#000;left:12px}
+.trkline{stroke:#ffd23f;fill:none}
+html[data-night="1"] .acf.trk .acr{color:#ff2a2a}
+html[data-night="1"] .acf.trk .acl{background:#ff2a2a;color:#000}
+html[data-night="1"] .trkline{stroke:#ff2a2a}
 </style>
 </head>
 <body>
@@ -488,6 +495,18 @@ html[data-night="1"] .fbd.fl-arr{background:#ff3030}html[data-night="1"] .fbd.fl
  <div class="mapwrap">
   <div class="mapslot" id="slot-flights"></div>
   <div class="side">
+   <section class="tile" aria-label="Find a flight">
+    <div class="lbl">Find a flight</div>
+    <div class="sub" style="margin-top:4px">Searches the whole country, not just your area. Type an airline flight number (AA 1234), a callsign (AAL1234) or a tail number (N123AB).</div>
+    <div class="inl" style="margin-top:8px">
+      <input id="fdq" class="txt num" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AA 1234" aria-label="Flight number, callsign or tail number">
+      <button class="btn" id="fdgo" aria-pressed="true" style="padding:7px 14px">Find</button>
+    </div>
+    <div class="readout" id="fdmsg" role="status" aria-live="polite" style="margin-top:8px"></div>
+    <div class="site" id="fddet"></div>
+    <div class="bar" style="margin-top:8px"><label class="chk" id="fdfollowl" hidden style="display:flex;align-items:center;gap:8px;font-size:.88rem;cursor:pointer"><input type="checkbox" id="fdfollow" checked style="accent-color:var(--acc);width:18px;height:18px;margin:0"> Keep it centred on the map</label><button class="btn sm" id="fdstop" type="button" hidden>Stop tracking</button></div>
+   </section>
+
    <section class="tile" aria-label="Flight area">
     <div class="row"><span class="lbl">Area centre</span><span class="lbl num" id="flc">Not set</span></div>
     <div class="sub" style="margin-top:4px">Tap the map to set the centre, type a grid, or use a button below.</div>
@@ -1096,7 +1115,7 @@ function setUnits(u){
   renderLegend(shownCovs());if(!covBusy&&shownCovs().length)covSummary();
   if(CELL&&CELL.sum){renderTowers(CELL.T);cellMsg(cellSummary())}
   if(SV&&SV.ctx)svRender();
-  if(RT)rtRender();flFill();if(map&&flG)flRender();
+  if(RT)rtRender();flFill();if(map&&flG)flRender();if(TRK)trkShow();
   render();
 }
 $("rop").oninput=function(){ms.op=+this.value;msave();for(var k in LAY)LAY[k].setOpacity(ms.op)};
@@ -2367,11 +2386,12 @@ function flShow(on){
       flAge();return;
     }
     flDrawArea();if(Date.now()-flLast>10000)flFetch();else flSchedule();flAge();
+    if(TRK)trkSchedule(800);
   }
-  else{if(map.hasLayer(flG))map.removeLayer(flG);clearTimeout(flTimer);clearInterval(flAgeT)}
+  else{if(map.hasLayer(flG))map.removeLayer(flG);clearTimeout(flTimer);clearInterval(flAgeT);clearTimeout(trkTimer)}
 }
 function flSchedule(){clearTimeout(flTimer);var s=flState();if(ms.tab==="flights"&&s.auto&&s.c&&!document.hidden)flTimer=setTimeout(flFetch,flSrc===3?60000:15000)}
-document.addEventListener("visibilitychange",function(){if(!document.hidden&&ms.tab==="flights"&&flState().c&&Date.now()-flLast>15000)flFetch()});
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&ms.tab==="flights"){if(flState().c&&Date.now()-flLast>15000)flFetch();if(TRK)trkSchedule(800)}});
 function flAge(){clearInterval(flAgeT);var f=function(){$("flage").textContent=flLast?"Updated "+Math.round((Date.now()-flLast)/1000)+" s ago from "+FLSRC[flSrc]:""};f();flAgeT=setInterval(f,1000)}
 var FLAPI=[
   function(c,nm){return"https://api.adsb.lol/v2/lat/"+c[0].toFixed(4)+"/lon/"+c[1].toFixed(4)+"/dist/"+nm},
@@ -2456,7 +2476,7 @@ function flRender(){
   var s=flState(),list=[],cnt={arr:0,dep:0,pass:0,gnd:0},label=Object.keys(FLT).length<=35;
   for(var h in FLT){
     var a=FLT[h];cnt[a.st]++;
-    var show=flPass(a),cls="acf fl-"+(a.emg?"emg":a.st)+(a.hex===flSel?" sel":"");
+    var show=flPass(a)&&!(TRK&&TRK.hex===a.hex),cls="acf fl-"+(a.emg?"emg":a.st)+(a.hex===flSel?" sel":"");
     if(show){
       list.push(a);
       var html='<div class="'+cls+'"><span class="acr" style="transform:rotate('+(a.trk||0)+'deg)">'+PLANE+'</span>'+(label||a.hex===flSel?'<span class="acl">'+esc(flName(a))+(a.gnd?"":" "+Math.round(a.alt/100))+'</span>':"")+'</div>';
@@ -2519,7 +2539,159 @@ function flRoute(a){
       if(x&&x._airports&&x._airports.length>1&&x.plausible!==false&&x.plausible!==0){
         a.route=x._airports.map(function(p){return(p.name||p.location||"")+(p.iata?" ("+p.iata+")":p.icao?" ("+p.icao+")":"")}).join(" → ");
       }else if(x&&x._airport_codes_iata&&x.plausible!==false&&x.plausible!==0)a.route=x._airport_codes_iata.replace(/-/g," → ");
-    }).catch(function(){}).then(function(){a.rtDone=true;if(flSel===a.hex)flDetail()});
+    }).catch(function(){}).then(function(){a.rtDone=true;if(flSel===a.hex)flDetail();if(TRK&&TRK.a===a)trkShow()});
+}
+
+
+/* =====================================================================
+   FIND A FLIGHT: search the whole network by flight number, callsign, tail number or hex
+   ===================================================================== */
+/* Airline booking codes (IATA) to the callsign prefixes (ICAO) aircraft broadcast. */
+var AIRLINE={
+  AA:["AAL","American"],DL:["DAL","Delta"],UA:["UAL","United"],WN:["SWA","Southwest"],B6:["JBU","JetBlue"],AS:["ASA","Alaska"],
+  NK:["NKS","Spirit"],F9:["FFT","Frontier"],G4:["AAY","Allegiant"],HA:["HAL","Hawaiian"],SY:["SCX","Sun Country"],MX:["MXY","Breeze"],
+  XP:["VXP","Avelo"],QX:["QXE","Horizon"],OO:["SKW","SkyWest"],YX:["RPA","Republic"],MQ:["ENY","Envoy"],OH:["JIA","PSA"],
+  PT:["PDT","Piedmont"],"9E":["EDV","Endeavor"],YV:["ASH","Mesa"],ZW:["AWI","Air Wisconsin"],C5:["UCA","CommutAir"],G7:["GJS","GoJet"],
+  "3M":["SIL","Silver"],"9K":["KAP","Cape Air"],KS:["PEN","PenAir"],"7H":["RVF","Ravn"],
+  FX:["FDX","FedEx"],"5X":["UPS","UPS"],"5Y":["GTI","Atlas"],K4:["CKS","Kalitta"],"8C":["ATN","ATI"],
+  AC:["ACA","Air Canada"],WS:["WJA","WestJet"],QK:["JZA","Jazz"],AM:["AMX","Aeromexico"],Y4:["VOI","Volaris"],VB:["VIV","VivaAerobus"],
+  BA:["BAW","British Airways"],VS:["VIR","Virgin Atlantic"],LH:["DLH","Lufthansa"],AF:["AFR","Air France"],KL:["KLM","KLM"],
+  IB:["IBE","Iberia"],EI:["EIN","Aer Lingus"],TK:["THY","Turkish"],EK:["UAE","Emirates"],QR:["QTR","Qatar"],EY:["ETD","Etihad"],
+  NH:["ANA","ANA"],JL:["JAL","Japan Airlines"],KE:["KAL","Korean Air"],CX:["CPA","Cathay Pacific"],QF:["QFA","Qantas"],
+  LA:["LAN","LATAM"],AV:["AVA","Avianca"],CM:["CMP","Copa"]
+};
+/* Regional airlines that fly under a mainline brand, often with the same flight number. */
+var PARTNERS={AAL:["ENY","JIA","PDT","SKW","RPA","ASH"],DAL:["EDV","SKW","RPA"],UAL:["SKW","RPA","ASH","UCA","GJS","AWI"],ASA:["QXE","SKW"],ACA:["JZA"]};
+var ICAO_NAME={};for(var ia in AIRLINE)ICAO_NAME[AIRLINE[ia][0]]=AIRLINE[ia][1];
+var TRK=null,trkTimer=0,trkRun=0,trkFollow=true;
+var FINDAPI={
+  callsign:[function(x){return"https://api.adsb.lol/v2/callsign/"+x},function(x){return"https://opendata.adsb.fi/api/v2/callsign/"+x},function(x){return"https://api.airplanes.live/v2/callsign/"+x}],
+  reg:[function(x){return"https://api.adsb.lol/v2/registration/"+x},function(x){return"https://opendata.adsb.fi/api/v2/registration/"+x},function(x){return"https://api.airplanes.live/v2/reg/"+x}],
+  hex:[function(x){return"https://api.adsb.lol/v2/hex/"+x},function(x){return"https://opendata.adsb.fi/api/v2/hex/"+x},function(x){return"https://api.airplanes.live/v2/hex/"+x}]
+};
+function fdMsg(h){$("fdmsg").innerHTML=h}
+/* Work out what was typed and which lookups to try, in order. */
+function fdPlan(q){
+  var t=q.toUpperCase().replace(/[^A-Z0-9-]/g,""),plan=[],m;
+  if(!t)return null;
+  if((m=/^([A-Z0-9]{2})(\d{1,4})([A-Z]?)$/.exec(t))&&AIRLINE[m[1]]&&/[A-Z]/.test(m[1])){
+    var num=String(+m[2])+m[3],ic=AIRLINE[m[1]][0];
+    plan.push({k:"callsign",v:ic+num,label:AIRLINE[m[1]][1]+" "+m[1]+" "+num});
+    (PARTNERS[ic]||[]).forEach(function(p){plan.push({k:"callsign",v:p+num,label:ICAO_NAME[p]+" flying as "+AIRLINE[m[1]][1],partner:true})});
+    return{plan:plan,shown:m[1]+" "+num};
+  }
+  if((m=/^([A-Z]{3})(\d{1,4}[A-Z]{0,2})$/.exec(t))){plan.push({k:"callsign",v:m[1]+m[2].replace(/^0+(?=\d)/,""),label:(ICAO_NAME[m[1]]||m[1])+" callsign"});}
+  if(/^N[1-9][0-9A-Z]{0,4}$/.test(t)||/^[A-Z0-9]{1,2}-[A-Z0-9]{2,5}$/.test(t))plan.push({k:"reg",v:t,label:"tail number"});
+  if(/^[0-9A-F]{6}$/.test(t))plan.push({k:"hex",v:t.toLowerCase(),label:"aircraft code"});
+  if(!plan.length&&/^[A-Z0-9]{2,8}$/.test(t))plan.push({k:"callsign",v:t,label:"callsign"});
+  if(/^N[1-9][0-9A-Z]{0,4}$/.test(t)&&!plan.some(function(p){return p.k==="callsign"}))plan.push({k:"callsign",v:t,label:"callsign"});
+  return plan.length?{plan:plan,shown:t}:null;
+}
+/* One lookup, trying each flight service in turn. Resolves to the aircraft list (may be empty). */
+function fdGet(k,v){
+  var list=FINDAPI[k],i=0,start=flSrc<3?flSrc:0;
+  function go(){
+    var u=list[(start+i)%list.length](encodeURIComponent(v));
+    return fetch(viaRelay(u)).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(j){return(j.ac||j.aircraft||[]).filter(function(a){return a.lat!=null&&a.lon!=null})})
+      .catch(function(e){if(++i<list.length)return new Promise(function(res){setTimeout(res,350)}).then(go);throw e});
+  }
+  return go();
+}
+function fdFind(){
+  var q=$("fdq").value,p=fdPlan(q);
+  if(!p){fdMsg("Type a flight number like <b>AA 1234</b>, a callsign like <b>AAL1234</b>, or a tail number like <b>N123AB</b>.");return}
+  fdStop(true);var id=++trkRun,i=0,tried=[],fail=0;
+  $("fdgo").disabled=true;fdMsg("Searching for "+esc(p.shown)+"…");
+  (function next(){
+    if(id!==trkRun)return;
+    if(i>=p.plan.length){
+      $("fdgo").disabled=false;
+      if(fail===p.plan.length){fdMsg("Couldn't reach the flight tracking services. Check your internet connection and try again.");return}
+      TRK={q:q,p:p,wait:true};
+      fdMsg("<b>"+esc(p.shown)+" isn't in the air right now</b>, or no receiver can hear it. It may not have taken off yet, may have landed, or may be flown by another airline under a different callsign.<br><span class=\"sub\">Tried "+tried.map(esc).join(", ")+". Checking again every minute while this tab is open.</span>");
+      $("fdstop").hidden=false;trkSchedule(60000);return;
+    }
+    var step=p.plan[i++];tried.push(step.v);
+    fdGet(step.k,step.v).then(function(ac){
+      if(id!==trkRun)return;
+      if(ac.length){
+        ac.sort(function(a,b){return(a.seen_pos||a.seen||0)-(b.seen_pos||b.seen||0)});
+        $("fdgo").disabled=false;TRK={q:q,p:p,step:step,hex:ac[0].hex,a:null,trail:[]};
+        trkUpdate(ac[0],true);
+        if(ac.length>1)TRK.note=ac.length+" aircraft are using this callsign; showing the most recent.";
+        trkSchedule(15000);
+        return;
+      }
+      setTimeout(next,300);
+    }).catch(function(){fail++;setTimeout(next,300)});
+  })();
+}
+$("fdgo").onclick=fdFind;
+$("fdq").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();fdFind()}};
+$("fdstop").onclick=function(){fdStop();fdMsg("Stopped tracking.")};
+$("fdfollow").onchange=function(){trkFollow=this.checked;if(trkFollow&&TRK&&TRK.a&&map)map.panTo([TRK.a.lat,TRK.a.lon])};
+function fdStop(keepMsg){
+  trkRun++;clearTimeout(trkTimer);
+  if(TRK&&TRK.m&&flG)flG.removeLayer(TRK.m);if(TRK&&TRK.pl&&flG)flG.removeLayer(TRK.pl);
+  TRK=null;$("fdstop").hidden=true;$("fdfollowl").hidden=true;$("fddet").innerHTML="";$("fdgo").disabled=false;
+  if(flG)flRender();
+}
+function trkSchedule(wait){clearTimeout(trkTimer);if(TRK&&ms.tab==="flights"&&!document.hidden)trkTimer=setTimeout(trkPoll,wait)}
+/* Keep checking: by aircraft code once found, or the whole search again while waiting for take-off. */
+function trkPoll(){
+  if(!TRK)return;
+  if(ms.tab!=="flights"||document.hidden){trkSchedule(15000);return}
+  if(TRK.wait){var q=TRK.q;$("fdq").value=q;fdFind();return}
+  var id=trkRun;
+  fdGet("hex",TRK.hex).then(function(ac){
+    if(id!==trkRun||!TRK)return;
+    if(ac.length)trkUpdate(ac[0],false);
+    else{TRK.lost=(TRK.lost||0)+1;trkShow()}
+    trkSchedule(15000);
+  }).catch(function(){if(id!==trkRun)return;TRK.err=true;trkShow();trkSchedule(15000)});
+}
+function trkUpdate(r,first){
+  var T=TRK,c=flState().c;
+  var a=T.a||{hex:r.hex,trail:[]};
+  a.lat=r.lat;a.lon=r.lon;a.gnd=r.alt_baro==="ground";a.alt=a.gnd?0:(typeof r.alt_baro==="number"?r.alt_baro:(r.alt_geom||0));
+  a.gs=r.gs;a.trk=r.track!=null?r.track:r.true_heading;a.vr=r.baro_rate!=null?r.baro_rate:r.geom_rate;
+  a.cs=(r.flight||"").trim();a.reg=r.r||"";a.type=r.t||"";a.desc=r.desc||"";a.sq=r.squawk||"";a.op=r.ownOp||"";
+  a.mil=!!((r.dbFlags||0)&1);a.emg=(r.emergency&&r.emergency!=="none")||/^(7500|7600|7700)$/.test(a.sq);
+  a.D=c?gdist(c,[a.lat,a.lon]):0;a.brg=c?gbear(c,[a.lat,a.lon]):0;a.st=c?flClass(a,c):"pass";
+  var lp=a.trail[a.trail.length-1];if(!lp||gdist(lp,[a.lat,a.lon])>300){a.trail.push([a.lat,a.lon]);if(a.trail.length>300)a.trail.shift()}
+  T.a=a;T.lost=0;T.err=false;T.seen=Date.now();
+  if(!a.rtTried&&a.cs){a.rtTried=true;flRoute(a)}
+  if(map&&flG){
+    var html='<div class="acf trk'+(a.emg?" fl-emg":"")+'"><span class="acr" style="transform:rotate('+(a.trk||0)+'deg)">'+PLANE+'</span><span class="acl">'+esc(a.cs||a.reg||a.hex.toUpperCase())+'</span></div>';
+    var icon=L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:html});
+    if(!T.m)T.m=L.marker([a.lat,a.lon],{icon:icon,zIndexOffset:3000,keyboard:false}).addTo(flG);else{T.m.setLatLng([a.lat,a.lon]);T.m.setIcon(icon);if(!flG.hasLayer(T.m))T.m.addTo(flG)}
+    if(a.trail.length>1){if(!T.pl)T.pl=L.polyline(a.trail,{className:"trkline",weight:3,interactive:false}).addTo(flG);else T.pl.setLatLngs(a.trail)}
+    if(first)map.setView([a.lat,a.lon],Math.max(7,Math.min(map.getZoom(),9)));
+    else if(trkFollow)map.panTo([a.lat,a.lon]);
+    flRender();
+  }
+  trkShow();
+}
+function trkShow(){
+  var T=TRK;if(!T||!T.a)return;var a=T.a,s=T.step,h=[];
+  $("fdstop").hidden=false;$("fdfollowl").hidden=false;
+  var head="<b>Tracking "+esc(a.cs||T.p.shown)+"</b>"+(s.partner?" ("+esc(s.label)+")":"")+".";
+  if(s.partner)head+=" <span class=\"sub\">Found under a partner airline's callsign with the same number. Check the route below matches your friend's flight.</span>";
+  if(T.note)head+=" <span class=\"sub\">"+esc(T.note)+"</span>";
+  fdMsg(head);
+  if(a.emg)h.push("<b>Emergency</b> Squawking "+esc(a.sq)+(SQK[a.sq]?" ("+SQK[a.sq]+")":""));
+  h.push("<b>Status</b> "+(a.gnd?"On the ground":altTxt(a)+" · "+vrTxt(a.vr)));
+  h.push("<b>Speed</b> "+spdTxt(a.gs)+" · heading "+(a.trk!=null?brgTxt(a.trk):"—"));
+  h.push("<b>Position</b> "+mgrs(a.lat,a.lon)[0]+(pos?" · "+dist1(gdist([pos.latitude,pos.longitude],[a.lat,a.lon]))+" "+brgTxt(gbear([pos.latitude,pos.longitude],[a.lat,a.lon]))+" from you":""));
+  h.push("<b>Aircraft</b> "+esc([a.desc||a.type,a.reg].filter(Boolean).join(" · ")||"Type not known")+" · code "+esc(a.hex.toUpperCase()));
+  if(a.route)h.push("<b>Route</b> "+esc(a.route)+" <span class=\"sub\">(from the callsign database, may be wrong)</span>");
+  else if(!a.rtDone)h.push("<span class=\"sub\">Looking up route…</span>");
+  var age=Math.round((Date.now()-T.seen)/1000);
+  if(T.lost)h.push("<span class=\"sub\">Not heard for "+(age<120?age+" s":Math.round(age/60)+" min")+". It may have landed, or be out of receiver range (common over water or remote areas). Still checking every 15 seconds.</span>");
+  else if(T.err)h.push("<span class=\"sub\">Couldn't reach the flight services just now; trying again.</span>");
+  else h.push("<span class=\"sub\">Updated every 15 seconds while this tab is open.</span>");
+  $("fddet").innerHTML=h.join("<br>");
 }
 
 /* ---- Start-up ---- */

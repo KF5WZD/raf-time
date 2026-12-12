@@ -21,6 +21,8 @@ Road and path routes from the FOSSGIS OSRM servers (routing.openstreetmap.de), w
 ## Flights
 Live ADS-B positions from adsb.lol (ODbL), adsb.fi, airplanes.live and OpenSky Network, tried in turn. Routes from the adsb.lol callsign database.
 
+**Find a flight** searches the whole network (not just the area) by airline flight number (AA 1234 becomes callsign AAL1234), callsign, tail number or aircraft hex code. For AA, DL, UA, AS and AC flight numbers it also tries the regional partners that fly under those brands (Envoy, PSA, Piedmont, SkyWest, Republic, Mesa, Endeavor, CommutAir, GoJet, Air Wisconsin, Horizon, Jazz). A found flight is followed every 15 seconds; a flight not yet airborne is checked again every minute.
+
 ## Flight data relay (needed for the Flights tab)
 Browsers block web pages from reading the flight services directly, so the Flights tab fetches through a small Cloudflare Worker. The code is in `flight-relay-worker.js` (keep it out of the GitHub site folder; it runs on Cloudflare).
 
