@@ -239,6 +239,35 @@ html[data-night="1"] #map.simplemap{background:#000}
 .tile.collapsed .colbtn{transform:rotate(-90deg)}
 .tile.collapsed>:not(.thead){display:none!important}
 .tile.collapsed .thead{margin:0}
+/* ---------- Compass tab ---------- */
+.cphd{display:flex;align-items:baseline;justify-content:center;gap:14px;flex-wrap:wrap;margin:2px 0}
+#cpdeg{font-size:clamp(2.2rem,12vw,3.4rem);font-weight:700;color:var(--acc);line-height:1.05}
+#cpmil{font-size:clamp(1.2rem,6vw,1.7rem);font-weight:700}
+.cpwrap{position:relative;width:min(100%,400px);aspect-ratio:1;margin:6px auto 0}
+#cpsvg{display:block;width:100%;height:100%;overflow:visible}
+#cpsvg .cpring{fill:none;stroke:var(--line);stroke-width:2}
+#cpsvg .cpin{fill:var(--bg);stroke:var(--line);stroke-width:2}
+#cpsvg .cpk{stroke:var(--fg);stroke-width:2.2}
+#cpsvg .cpk2{stroke:var(--dim);stroke-width:1.2}
+#cpsvg text{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,monospace;text-anchor:middle;dominant-baseline:central}
+#cpsvg .cptm{fill:var(--fg);font-size:14px;font-weight:700}
+#cpsvg .cptm2{fill:var(--dim);font-size:11px}
+#cpsvg .cptd{fill:var(--fg);font-size:14px;font-weight:700}
+#cpsvg .cpcd{fill:var(--acc);font-size:22px;font-weight:800}
+#cpsvg .cplub{fill:var(--acc)}
+#cpsvg .cplubl{stroke:var(--acc);stroke-width:3}
+#cpsvg .cptgm{fill:#ffd23f;stroke:#000;stroke-width:1.5}
+#cpsvg .cptgl{stroke:#ffd23f;stroke-width:2.5;stroke-dasharray:6 5}
+html[data-night="1"] #cpsvg .cptgm{fill:#ff2a2a}html[data-night="1"] #cpsvg .cptgl{stroke:#ff2a2a}
+.cpmid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48%;text-align:center;line-height:1.2;pointer-events:none}
+.cpmid .k{font-size:.6rem;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;margin-top:5px}
+.cpmid .v{font-size:clamp(.74rem,3.5vw,.98rem);font-weight:700}
+.cpmid .g{color:var(--acc);font-size:clamp(.8rem,3.9vw,1.08rem)}
+.cpmid .two{display:flex;justify-content:center;gap:12px}
+.cpbig{font-size:1.25rem;font-weight:700;color:var(--acc);margin:2px 0}
+.cpwarn{color:#ffb020}
+.tab{min-width:0}
+@media (max-width:430px){.tab{font-size:.72rem;letter-spacing:.01em;padding:8px 1px}}
 </style>
 </head>
 <body>
@@ -248,6 +277,7 @@ html[data-night="1"] #map.simplemap{background:#000}
   <button class="tab" role="tab" id="tb-map" aria-controls="tab-map" aria-selected="false">MAP</button>
   <button class="tab" role="tab" id="tb-survey" aria-controls="tab-survey" aria-selected="false">SURVEY</button>
   <button class="tab" role="tab" id="tb-flights" aria-controls="tab-flights" aria-selected="false">FLIGHTS</button>
+  <button class="tab" role="tab" id="tb-compass" aria-controls="tab-compass" aria-selected="false">COMPASS</button>
 </div>
 
 <div id="tab-time" class="pane" role="tabpanel" aria-labelledby="tb-time">
@@ -559,6 +589,40 @@ html[data-night="1"] #map.simplemap{background:#000}
  </div>
 </div>
 
+<div id="tab-compass" class="pane" role="tabpanel" aria-labelledby="tb-compass" hidden>
+<section class="tile" aria-label="Compass">
+  <div class="row"><span class="lbl" id="cpref">Magnetic heading</span><span class="lbl" id="cpacc"></span></div>
+  <div class="cphd num" aria-live="off"><span id="cpdeg">---°</span><span id="cpmil">---- mils</span></div>
+  <div class="cpwrap">
+    <svg id="cpsvg" viewBox="-212 -216 424 428" role="img" aria-label="Compass dial. Outer ring mils, inner ring degrees">
+      <g id="cpcard"></g>
+      <line class="cplubl" x1="0" y1="-154" x2="0" y2="-138"/>
+      <polygon class="cplub" points="0,-196 -11,-214 11,-214"/>
+    </svg>
+    <div class="cpmid num">
+      <div class="k" style="margin-top:0">Grid</div><div class="v g" id="cpgrid">No GPS fix</div>
+      <div class="sub" id="cpposacc" style="font-size:.66rem"></div>
+      <div class="two"><div><div class="k">Elev</div><div class="v" id="cpel">—</div></div><div><div class="k" id="cpaglk">AGL</div><div class="v" id="cpagl">—</div></div></div>
+      <div class="k">GPS alt</div><div class="v" id="cpalt" style="font-size:.78rem">—</div>
+    </div>
+  </div>
+  <div class="sub" style="text-align:center;margin-top:4px">Outer ring mils (6400) · inner ring degrees · heading under the top line</div>
+  <div class="bar" style="justify-content:center;margin-top:8px"><button class="btn" id="cpgo" aria-pressed="true" hidden>Start compass</button></div>
+  <div class="sub" id="cpmsg" style="margin-top:6px"></div>
+</section>
+<section class="tile" aria-label="North reference and target">
+  <div class="bar"><span class="lbl">North</span>
+    <div class="useg" role="group" aria-label="North reference"><button class="btn" data-cpref="mag" type="button">Magnetic</button><button class="btn" data-cpref="tru" type="button">True</button><button class="btn" data-cpref="grid" type="button">Grid</button></div>
+  </div>
+  <div class="sub num" id="cpdec" style="margin-top:8px"></div>
+  <label class="lbl" for="cptgt" style="display:block;margin-top:12px">Bearing to</label>
+  <select id="cptgt" style="width:100%;margin-top:4px;font:inherit;font-size:.95rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px"></select>
+  <div class="bar" id="cpgw" style="margin-top:8px" hidden><input id="cpg" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="MGRS, UTM or lat/long" style="flex:1;min-width:0;font:inherit;font-size:.95rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px"><button class="btn" id="cpgset" type="button">Set</button></div>
+  <div id="cptinfo" style="margin-top:10px"></div>
+  <p class="sub" style="margin:10px 0 0">Phone compasses can be off by 10° or more near vehicles, metal and power lines. Step away from them, and hold the phone flat or upright with the camera facing the way you look.</p>
+</section>
+</div>
+
 <section class="tile" aria-label="Appearance">
   <div class="bar">
     <button class="btn" id="menu" aria-expanded="false" aria-controls="sws"><span class="dot"></span>Colors <span class="caret">&#9662;</span></button>
@@ -694,7 +758,7 @@ function render(){
 function nextFmt(){fmt=(fmt+1)%FM.length;render();save()}
 $("loc").onclick=nextFmt;
 $("loc").onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();nextFmt()}};
-function fix(p){pos=p.coords;render();mapGps()}
+function fix(p){pos=p.coords;render();mapGps();cpPos()}
 function nofix(err){
   if(pos)return;
   status="No GPS fix";
@@ -739,7 +803,7 @@ $("night").onclick=function(){night=!night;apply();save()};
    MAP TAB
    ===================================================================== */
 var MK="rafmap",FT=0.3048,MAXST=12;
-var ms={tab:"time",base:"topo",view:null,tap:"add",f:50,r:15,env:0,s:-110,l:1,units:"metric",rxh:2,rxp:5,rxg:0,op:0.55,cv:"each",lines:true,sel:0,nid:1,st:null,cband:750,cr:10,cm:2,con:true,cspot:null,sv:null,rt:null,fl:null};
+var ms={cp:null,tab:"time",base:"topo",view:null,tap:"add",f:50,r:15,env:0,s:-110,l:1,units:"metric",rxh:2,rxp:5,rxg:0,op:0.55,cv:"each",lines:true,sel:0,nid:1,st:null,cband:750,cr:10,cm:2,con:true,cspot:null,sv:null,rt:null,fl:null};
 function msave(){try{localStorage.setItem(MK,JSON.stringify(ms))}catch(e){}}
 var scaleCtl=null,map=null,bases={},MRK={},gpsM=null,gpsA=null,chkM=null,chkL=null,lastLink=null,runId=0,covBusy=false;
 var PAL=[[46,204,64],[30,120,255],[255,140,26],[190,80,255],[0,210,210],[255,60,110],[230,210,0],[170,120,70]];
@@ -781,8 +845,9 @@ function loadState(){
 function showTab(t){
   ms.tab=t;msave();
   root.setAttribute("data-tab",t);
-  ["time","map","survey","flights"].forEach(function(x){$("tab-"+x).hidden=x!==t;$("tb-"+x).setAttribute("aria-selected",x===t)});
-  if(t!=="time"){
+  ["time","map","survey","flights","compass"].forEach(function(x){$("tab-"+x).hidden=x!==t;$("tb-"+x).setAttribute("aria-selected",x===t)});
+  cpShow(t==="compass");
+  if(t!=="time"&&t!=="compass"){
     var slot=$("slot-"+t);if($("map").parentNode!==slot)slot.appendChild($("map"));
     initMap();svShow(t==="survey");flShow(t==="flights");segSync();
   }else flShow(false);
@@ -791,6 +856,7 @@ $("tb-time").onclick=function(){showTab("time")};
 $("tb-map").onclick=function(){showTab("map")};
 $("tb-survey").onclick=function(){showTab("survey")};
 $("tb-flights").onclick=function(){showTab("flights")};
+$("tb-compass").onclick=function(){showTab("compass")};
 
 /* ---- Geometry helpers ---- */
 var RE=6371000,KR=RE*4/3,D2R=Math.PI/180;
@@ -1128,7 +1194,7 @@ function setUnits(u){
   if(CELL&&CELL.sum){renderTowers(CELL.T);cellMsg(cellSummary())}
   if(SV&&SV.ctx)svRender();
   if(RT)rtRender();flFill();if(map&&flG)flRender();if(TRK)trkShow();
-  render();
+  render();cpDraw();
 }
 $("rop").oninput=function(){ms.op=+this.value;msave();for(var k in LAY)LAY[k].setOpacity(ms.op)};
 $("lines").onchange=function(){ms.lines=this.checked;msave();drawLines()};
@@ -2836,12 +2902,280 @@ function acLines(a){
   return h;
 }
 
+/* =====================================================================
+   COMPASS TAB: heading dial (mils outside, degrees inside), position
+   in the centre, and a bearing marker to a station, route pin or grid
+   ===================================================================== */
+/* World Magnetic Model 2025 (NOAA/NCEI and BGS, valid 2025.0 to 2030.0), so declination works offline.
+   Each entry: n,m,g,h,g-dot,h-dot (nT and nT/year). */
+var WMM_EPOCH=2025.0,WMM_COF="1,0,-29351.8,0,12,0;1,1,-1410.8,4545.4,9.7,-21.5;2,0,-2556.6,0,-11.6,0;2,1,2951.1,-3133.6,-5.2,-27.7;2,2,1649.3,-815.1,-8,-12.1;3,0,1361,0,-1.3,0;3,1,-2404.1,-56.6,-4.2,4;3,2,1243.8,237.5,0.4,-0.3;3,3,453.6,-549.5,-15.6,-4.1;4,0,895,0,-1.6,0;4,1,799.5,278.6,-2.4,-1.1;4,2,55.7,-133.9,-6,4.1;4,3,-281.1,212,5.6,1.6;4,4,12.1,-375.6,-7,-4.4;5,0,-233.2,0,0.6,0;5,1,368.9,45.4,1.4,-0.5;5,2,187.2,220.2,0,2.2;5,3,-138.7,-122.9,0.6,0.4;5,4,-142,43,2.2,1.7;5,5,20.9,106.1,0.9,1.9;6,0,64.4,0,-0.2,0;6,1,63.8,-18.4,-0.4,0.3;6,2,76.9,16.8,0.9,-1.6;6,3,-115.7,48.8,1.2,-0.4;6,4,-40.9,-59.8,-0.9,0.9;6,5,14.9,10.9,0.3,0.7;6,6,-60.7,72.7,0.9,0.9;7,0,79.5,0,-0,0;7,1,-77,-48.9,-0.1,0.6;7,2,-8.8,-14.4,-0.1,0.5;7,3,59.3,-1,0.5,-0.8;7,4,15.8,23.4,-0.1,0;7,5,2.5,-7.4,-0.8,-1;7,6,-11.1,-25.1,-0.8,0.6;7,7,14.2,-2.3,0.8,-0.2;8,0,23.2,0,-0.1,0;8,1,10.8,7.1,0.2,-0.2;8,2,-17.5,-12.6,0,0.5;8,3,2,11.4,0.5,-0.4;8,4,-21.7,-9.7,-0.1,0.4;8,5,16.9,12.7,0.3,-0.5;8,6,15,0.7,0.2,-0.6;8,7,-16.8,-5.2,-0,0.3;8,8,0.9,3.9,0.2,0.2;9,0,4.6,0,-0,0;9,1,7.8,-24.8,-0.1,-0.3;9,2,3,12.2,0.1,0.3;9,3,-0.2,8.3,0.3,-0.3;9,4,-2.5,-3.3,-0.3,0.3;9,5,-13.1,-5.2,0,0.2;9,6,2.4,7.2,0.3,-0.1;9,7,8.6,-0.6,-0.1,-0.2;9,8,-8.7,0.8,0.1,0.4;9,9,-12.9,10,-0.1,0.1;10,0,-1.3,0,0.1,0;10,1,-6.4,3.3,0,0;10,2,0.2,0,0.1,-0;10,3,2,2.4,0.1,-0.2;10,4,-1,5.3,-0,0.1;10,5,-0.6,-9.1,-0.3,-0.1;10,6,-0.9,0.4,0,0.1;10,7,1.5,-4.2,-0.1,0;10,8,0.9,-3.8,-0.1,-0.1;10,9,-2.7,0.9,-0,0.2;10,10,-3.9,-9.1,-0,-0;11,0,2.9,0,0,0;11,1,-1.5,0,-0,-0;11,2,-2.5,2.9,0,0.1;11,3,2.4,-0.6,0,-0;11,4,-0.6,0.2,0,0.1;11,5,-0.1,0.5,-0.1,-0;11,6,-0.6,-0.3,0,-0;11,7,-0.1,-1.2,-0,0.1;11,8,1.1,-1.7,-0.1,-0;11,9,-1,-2.9,-0.1,0;11,10,-0.2,-1.8,-0.1,0;11,11,2.6,-2.3,-0.1,0;12,0,-2,0,0,0;12,1,-0.2,-1.3,0,-0;12,2,0.3,0.7,-0,0;12,3,1.2,1,-0,-0.1;12,4,-1.3,-1.4,-0,0.1;12,5,0.6,-0,-0,-0;12,6,0.6,0.6,0.1,-0;12,7,0.5,-0.1,-0,-0;12,8,-0.1,0.8,0,0;12,9,-0.4,0.1,0,-0;12,10,-0.2,-1,-0.1,-0;12,11,-1.3,0.1,-0,0;12,12,-0.7,0.2,-0.1,-0.1";
+var WMM=null;
+function wmmInit(){
+  var N=13,i,j,mk=function(){var a=[];for(var r=0;r<N;r++){a.push(new Array(N).fill(0))}return a};
+  var c=mk(),cd=mk(),k=mk(),sn=new Array(N*N).fill(0),fn=[],fm=[];
+  WMM_COF.split(";").forEach(function(r){
+    var v=r.split(",").map(Number),n=v[0],m=v[1];
+    c[m][n]=v[2];cd[m][n]=v[4];
+    if(m!==0){c[n][m-1]=v[3];cd[n][m-1]=v[5]}
+  });
+  sn[0]=1;
+  for(var n=1;n<N;n++){
+    sn[n]=sn[n-1]*(2*n-1)/n;j=2;
+    for(var m=0;m<=n;m++){
+      k[m][n]=((n-1)*(n-1)-m*m)/((2*n-1)*(2*n-3));
+      if(m>0){
+        var fl=(n-m+1)*j/(n+m);sn[n+m*N]=sn[n+(m-1)*N]*Math.sqrt(fl);j=1;
+        c[n][m-1]*=sn[n+m*N];cd[n][m-1]*=sn[n+m*N];
+      }
+      c[m][n]*=sn[n+m*N];cd[m][n]*=sn[n+m*N];
+    }
+    fn[n]=n+1;fm[n]=n;
+  }
+  fm[0]=0;k[1][1]=0;
+  WMM={c:c,cd:cd,k:k,fn:fn,fm:fm};
+}
+/* Magnetic declination in degrees (east positive) at lat/lon, height in km above the ellipsoid, decimal year */
+function wmmDecl(lat,lon,altKm,year){
+  if(!WMM)wmmInit();
+  var W=WMM,N=13,mk=function(){var a=[];for(var r=0;r<N;r++){a.push(new Array(N).fill(0))}return a};
+  var a=6378.137,b=6356.7523142,re=6371.2,a2=a*a,b2=b*b,c2=a2-b2,a4=a2*a2,b4=b2*b2,c4=a4-b4;
+  var dt=year-WMM_EPOCH,rlat=lat*D2R,rlon=lon*D2R;
+  var srlat=Math.sin(rlat),crlat=Math.cos(rlat),srlat2=srlat*srlat,crlat2=crlat*crlat,sp=[0,Math.sin(rlon)],cp=[1,Math.cos(rlon)];
+  var q=Math.sqrt(a2-c2*srlat2),q1=altKm*q,q2=Math.pow((q1+a2)/(q1+b2),2);
+  var ct=srlat/Math.sqrt(q2*crlat2+srlat2),st=Math.sqrt(1-ct*ct);
+  var r2=altKm*altKm+2*q1+(a4-c4*srlat2)/(q*q),r=Math.sqrt(r2),d=Math.sqrt(a2*crlat2+b2*srlat2);
+  var ca=(altKm+d)/r,sa=c2*crlat*srlat/(r*d);
+  for(var m=2;m<N;m++){sp[m]=sp[1]*cp[m-1]+cp[1]*sp[m-1];cp[m]=cp[1]*cp[m-1]-sp[1]*sp[m-1]}
+  var aor=re/r,ar=aor*aor,br=0,bt=0,bp=0,bpp=0,p=mk(),dp=mk(),tc=mk(),pp=[1];
+  p[0][0]=1;
+  for(var n=1;n<N;n++){
+    ar*=aor;
+    for(m=0;m<=n;m++){
+      if(n===m){p[m][n]=st*p[m-1][n-1];dp[m][n]=st*dp[m-1][n-1]+ct*p[m-1][n-1]}
+      else if(n===1&&m===0){p[m][n]=ct*p[m][n-1];dp[m][n]=ct*dp[m][n-1]-st*p[m][n-1]}
+      else if(n>1&&n!==m){
+        if(m>n-2){p[m][n-2]=0;dp[m][n-2]=0}
+        p[m][n]=ct*p[m][n-1]-W.k[m][n]*p[m][n-2];
+        dp[m][n]=ct*dp[m][n-1]-st*p[m][n-1]-W.k[m][n]*dp[m][n-2];
+      }
+      tc[m][n]=W.c[m][n]+dt*W.cd[m][n];
+      if(m!==0)tc[n][m-1]=W.c[n][m-1]+dt*W.cd[n][m-1];
+      var par=ar*p[m][n],t1,t2;
+      if(m===0){t1=tc[m][n]*cp[m];t2=tc[m][n]*sp[m]}
+      else{t1=tc[m][n]*cp[m]+tc[n][m-1]*sp[m];t2=tc[m][n]*sp[m]-tc[n][m-1]*cp[m]}
+      bt-=ar*t1*dp[m][n];bp+=W.fm[m]*t2*par;br+=W.fn[n]*t1*par;
+      if(st===0&&m===1){pp[n]=n===1?pp[n-1]:ct*pp[n-1]-W.k[m][n]*pp[n-2];bpp+=W.fm[m]*t2*ar*pp[n]}
+    }
+  }
+  bp=st===0?bpp:bp/st;
+  var bx=-bt*ca-br*sa,by=bp;
+  return Math.atan2(by,bx)/D2R;
+}
+/* Grid convergence: angle from grid north to true north (degrees, east positive), for the UTM zone used by MGRS */
+function gridConv(lat,lon){
+  var u=utm(lat,lon);if(!u)return 0;
+  var cm=(u.zone-1)*6-180+3;
+  return Math.atan(Math.tan((lon-cm)*D2R)*Math.sin(lat*D2R))/D2R;
+}
+function decYear(d){var y=d.getUTCFullYear(),s=Date.UTC(y,0,1),e=Date.UTC(y+1,0,1);return y+(d.getTime()-s)/(e-s)}
+
+var CPD={ref:"mag",tgt:"none",tll:null};
+function cpState(){if(!ms.cp||typeof ms.cp!=="object")ms.cp={};for(var k in CPD)if(!(k in ms.cp))ms.cp[k]=CPD[k];return ms.cp}
+var CP={on:false,got:false,raw:null,sx:0,sy:0,acc:null,hd:0,raf:0,decl:null,dll:null,gc:0,el:null,ell:null,elBusy:false,timer:0};
+var CPREF={mag:"Magnetic",tru:"True",grid:"Grid"};
+function n360(x){return((x%360)+360)%360}
+function milsOf(d){return Math.round(n360(d)*6400/360)%6400}
+function milTxt(d){return String(milsOf(d)).padStart(4,"0")}
+function degTxt(d){return String(Math.round(n360(d))%360).padStart(3,"0")+"°"}
+
+/* ---- Build the dial once ---- */
+function cpBuild(){
+  var svg=$("cpsvg");if(svg.getAttribute("data-built"))return;svg.setAttribute("data-built","1");
+  var NS="http://www.w3.org/2000/svg",card=$("cpcard");
+  function el(tag,at,par){var e=document.createElementNS(NS,tag);for(var k in at)e.setAttribute(k,at[k]);(par||card).appendChild(e);return e}
+  function pt(r,deg){var a=deg*D2R;return[r*Math.sin(a),-r*Math.cos(a)]}
+  function tick(r1,r2,deg,cls){var p=pt(r1,deg),q=pt(r2,deg);el("line",{x1:p[0].toFixed(2),y1:p[1].toFixed(2),x2:q[0].toFixed(2),y2:q[1].toFixed(2),"class":cls})}
+  function txt(r,deg,s,cls){var p=pt(r,deg),t=el("text",{x:p[0].toFixed(2),y:p[1].toFixed(2),"class":cls,transform:"rotate("+deg+" "+p[0].toFixed(2)+" "+p[1].toFixed(2)+")"});t.textContent=s}
+  el("circle",{r:198,"class":"cpring"});
+  /* Outer ring: mils (6400 to a circle) */
+  for(var m=0;m<6400;m+=50){var dg=m*360/6400;tick(198,m%400===0?182:m%100===0?188:193,dg,m%400===0?"cpk":"cpk2")}
+  for(m=0;m<6400;m+=400){txt(168,m*360/6400,m%800===0?String(m):String(m/100),m%800===0?"cptm":"cptm2")}
+  el("circle",{r:154,"class":"cpring"});
+  /* Inner ring: degrees */
+  for(var d=0;d<360;d+=5)tick(154,d%30===0?140:d%10===0?144:148,d,d%10===0?"cpk":"cpk2");
+  var CARD={0:"N",90:"E",180:"S",270:"W"};
+  for(d=0;d<360;d+=30)txt(126,d,CARD[d]||String(d),CARD[d]?"cpcd":"cptd");
+  for(d=45;d<360;d+=90)tick(140,132,d,"cpk2");
+  el("circle",{r:114,"class":"cpin"});
+  /* Target marker sits on the card so it turns with it */
+  var tg=el("g",{id:"cptg",visibility:"hidden"});
+  el("polygon",{points:"0,-200 -10,-178 0,-184 10,-178","class":"cptgm"},tg);
+  el("line",{x1:0,y1:-178,x2:0,y2:-116,"class":"cptgl"},tg);
+}
+
+/* ---- Sensor ---- */
+function scrAngle(){try{if(screen.orientation&&typeof screen.orientation.angle==="number")return screen.orientation.angle}catch(e){}return typeof window.orientation==="number"?window.orientation:0}
+/* Heading of the top edge of the phone, or of the camera direction when the phone is held upright */
+function oriHeading(al,be,ga){
+  var x=be*D2R,y=ga*D2R,z=al*D2R,cX=Math.cos(x),cY=Math.cos(y),cZ=Math.cos(z),sX=Math.sin(x),sY=Math.sin(y),sZ=Math.sin(z);
+  var tE=-cX*sZ,tN=cZ*cX;                       // top edge, projected flat
+  var bE=-cZ*sY-sZ*sX*cY,bN=-sZ*sY+cZ*sX*cY;    // out of the back (camera)
+  if(Math.hypot(tE,tN)>=Math.hypot(bE,bN))return n360(Math.atan2(tE,tN)/D2R+scrAngle());
+  return n360(Math.atan2(bE,bN)/D2R);
+}
+function cpOri(e){
+  var h=null;
+  if(typeof e.webkitCompassHeading==="number"&&e.webkitCompassHeading>=0){
+    h=n360(e.webkitCompassHeading+scrAngle());
+    CP.acc=typeof e.webkitCompassAccuracy==="number"?e.webkitCompassAccuracy:null;
+  }else if((e.absolute||e.type==="deviceorientationabsolute")&&e.alpha!=null){
+    h=oriHeading(e.alpha,e.beta||0,e.gamma||0);CP.acc=null;
+  }
+  if(h==null)return;
+  // Smooth with a vector average so 359° to 001° doesn't swing the dial the long way round
+  var s=Math.sin(h*D2R),c=Math.cos(h*D2R);
+  if(!CP.got){CP.sx=s;CP.sy=c;CP.got=true;cpMsg("")}else{CP.sx+=.25*(s-CP.sx);CP.sy+=.25*(c-CP.sy)}
+  CP.raw=n360(Math.atan2(CP.sx,CP.sy)/D2R);
+  if(!CP.raf)CP.raf=requestAnimationFrame(function(){CP.raf=0;cpDraw()});
+}
+function cpListen(){
+  if(CP.on)return;CP.on=true;
+  if("ondeviceorientationabsolute" in window)window.addEventListener("deviceorientationabsolute",cpOri);
+  else window.addEventListener("deviceorientation",cpOri);
+  $("cpgo").hidden=true;
+  clearTimeout(CP.timer);
+  CP.timer=setTimeout(function(){if(!CP.got)cpMsg("No compass reading from this device. Computers and some browsers have no compass sensor; the dial stays north-up and still shows bearings.")},3000);
+}
+function cpStop(){
+  if(!CP.on)return;CP.on=false;clearTimeout(CP.timer);
+  window.removeEventListener("deviceorientationabsolute",cpOri);window.removeEventListener("deviceorientation",cpOri);
+}
+function cpStart(user){
+  var D=window.DeviceOrientationEvent;
+  if(!D){cpMsg("This browser has no compass support. The dial stays north-up and still shows bearings.");$("cpgo").hidden=true;return}
+  if(typeof D.requestPermission==="function"){
+    // iPhone and iPad: only a tap can ask for motion and compass access
+    if(!user){$("cpgo").hidden=false;cpMsg("Tap <b>Start compass</b> to let RAF TIME read the compass.");return}
+    D.requestPermission().then(function(s){
+      if(s==="granted")cpListen();
+      else cpMsg("Compass access was not allowed. To allow it, close and reopen the app, then tap Start compass and choose Allow.");
+    }).catch(function(){cpMsg("Couldn't ask for compass access. Tap Start compass again.")});
+  }else cpListen();
+}
+$("cpgo").onclick=function(){cpStart(true)};
+function cpShow(on){cpBuild();if(on){cpFillTargets();cpStart(false);cpPos();cpDraw()}else cpStop()}
+function cpMsg(h){$("cpmsg").innerHTML=h}
+
+/* ---- Position-based values: declination, grid convergence, ground elevation ---- */
+function cpPos(){
+  if(!pos||$("tab-compass").hidden)return;
+  var ll=[pos.latitude,pos.longitude];
+  if(!CP.dll||gdist(CP.dll,ll)>500){CP.dll=ll;CP.decl=wmmDecl(ll[0],ll[1],0,decYear(new Date()));CP.gc=gridConv(ll[0],ll[1])}
+  if(!CP.elBusy&&(!CP.ell||gdist(CP.ell,ll)>30)){
+    CP.elBusy=true;var at=ll;
+    loadArea(bbox(at,150),12).then(function(r){
+      CP.elBusy=false;
+      if(r.good===r.total){CP.el=elev(at[0],at[1],12);CP.ell=at}
+      cpDraw();
+    });
+  }
+  cpDraw();
+}
+
+/* Turn a true bearing into the chosen north reference */
+function fromTrue(t){var r=cpState().ref;if(r==="mag")return n360(t-(CP.decl||0));if(r==="grid")return n360(t-CP.gc);return n360(t)}
+function cpTarget(){
+  var c=cpState(),t=c.tgt;
+  if(t==="route"){var r=rtState();return r.to?{ll:r.to,n:"Route pin"}:null}
+  if(t==="grid")return c.tll?{ll:c.tll,n:mgrs(c.tll[0],c.tll[1])[0]}:null;
+  if(t.indexOf("st:")===0){var st=stById(+t.slice(3));return st?{ll:st.ll,n:lab(st)}:null}
+  return null;
+}
+function cpFillTargets(){
+  var c=cpState(),sel=$("cptgt"),cur=c.tgt;sel.innerHTML="";
+  var add=function(v,t){var o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o)};
+  add("none","No target");
+  if(rtState().to)add("route","Route pin ("+mgrs(rtState().to[0],rtState().to[1])[0]+")");
+  ms.st.forEach(function(st){if(!st.gps)add("st:"+st.id,lab(st)+" ("+mgrs(st.ll[0],st.ll[1])[0]+")")});
+  add("grid","A grid or lat/long…");
+  if(!Array.prototype.some.call(sel.options,function(o){return o.value===cur}))cur=c.tgt="none";
+  sel.value=cur;$("cpgw").hidden=cur!=="grid";
+  if(cur==="grid"&&c.tll)$("cpg").value=mgrs(c.tll[0],c.tll[1])[0];
+}
+$("cptgt").onchange=function(){var c=cpState();c.tgt=this.value;msave();$("cpgw").hidden=c.tgt!=="grid";cpDraw()};
+function cpSetGrid(){
+  var q=parseCoord($("cpg").value);
+  if(!q){$("cptinfo").innerHTML='<span class="sub">'+esc(BADC)+'</span>';return}
+  var c=cpState();c.tll=[+q[0].toFixed(6),+q[1].toFixed(6)];msave();cpDraw();
+}
+$("cpgset").onclick=cpSetGrid;
+$("cpg").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();cpSetGrid()}};
+Array.prototype.forEach.call(document.querySelectorAll("[data-cpref]"),function(b){b.onclick=function(){cpState().ref=b.getAttribute("data-cpref");msave();cpDraw()}});
+
+/* ---- Draw ---- */
+function cpDraw(){
+  if($("tab-compass").hidden)return;
+  var c=cpState(),ref=c.ref,live=CP.got&&CP.on;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-cpref]"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-cpref")===ref)});
+  // Sensor gives magnetic heading; True and Grid need the declination from a GPS fix
+  var needDecl=ref!=="mag"&&CP.decl==null,hd=null;
+  if(live&&!needDecl){var tru=n360(CP.raw+(CP.decl||0));hd=fromTrue(tru)}
+  $("cpref").textContent=CPREF[ref]+" heading";
+  $("cpdeg").textContent=hd==null?"---°":degTxt(hd);
+  $("cpmil").textContent=hd==null?"---- mils":milTxt(hd)+" mils";
+  var acc="";
+  if(live&&CP.acc!=null)acc=CP.acc<0?"Calibrate: move phone in a figure 8":"±"+Math.round(CP.acc)+"°";
+  $("cpacc").textContent=acc;
+  $("cpacc").classList.toggle("cpwarn",live&&CP.acc!=null&&(CP.acc<0||CP.acc>15));
+  $("cpcard").setAttribute("transform","rotate("+(-(hd||0)).toFixed(1)+")");
+  if(needDecl&&live)cpMsg("True and Grid headings need a GPS fix to work out the declination. Showing north-up until then.");
+
+  // Centre of the dial
+  if(pos){
+    var g=mgrs(pos.latitude,pos.longitude)[0],sp=g.indexOf(" ",g.indexOf(" ")+1);
+    $("cpgrid").innerHTML=sp>0?esc(g.slice(0,sp))+"<br>"+esc(g.slice(sp+1)):esc(g);
+    $("cpposacc").textContent="±"+(imp()?Math.round(pos.accuracy/FT)+" ft":Math.round(pos.accuracy)+" m");
+  }else{$("cpgrid").textContent="No GPS fix";$("cpposacc").textContent=""}
+  $("cpel").textContent=CP.el==null?"—":elTxt(CP.el);
+  var gst=null;ms.st.forEach(function(st){if(st.gps&&!gst)gst=st});
+  $("cpaglk").textContent="Ant AGL";
+  $("cpagl").textContent=hTxt(gst?gst.h:ms.rxh);
+  $("cpalt").textContent=pos&&pos.altitude!=null?elTxt(pos.altitude)+(pos.altitudeAccuracy?" ±"+elTxt(pos.altitudeAccuracy):""):"—";
+
+  // Declination and G-M angle
+  var dec="";
+  if(CP.decl!=null){
+    var gm=(CP.decl||0)-CP.gc;
+    dec="Declination "+Math.abs(CP.decl).toFixed(1)+"° "+(CP.decl>=0?"E":"W")+" ("+Math.round(Math.abs(CP.decl)*6400/360)+" mils)"
+      +" · G-M angle "+Math.abs(gm).toFixed(1)+"° "+(gm>=0?"E":"W")+" ("+Math.round(Math.abs(gm)*6400/360)+" mils)"
+      +" · WMM-2025"+(decYear(new Date())>2030?" (expired, update the app)":"");
+  }else dec="Declination appears after the first GPS fix.";
+  $("cpdec").textContent=dec;
+
+  // Target
+  var T=cpTarget(),tg=$("cptg");
+  if(!T){tg.setAttribute("visibility","hidden");$("cptinfo").innerHTML=c.tgt==="grid"?'<span class="sub">Type a grid or lat/long and tap Set.</span>':'<span class="sub">Pick a station, the route pin or a grid to show a bearing marker on the dial. Turn until the marker is under the line at the top.</span>';return}
+  if(!pos){tg.setAttribute("visibility","hidden");$("cptinfo").innerHTML='<span class="sub">Waiting for GPS to work out the bearing to '+esc(T.n)+'.</span>';return}
+  var me=[pos.latitude,pos.longitude],bt=gbear(me,T.ll),dist=gdist(me,T.ll);
+  if(ref!=="mag"||CP.decl!=null){
+    var b=fromTrue(bt),back=n360(b+180);
+    tg.setAttribute("visibility","visible");tg.setAttribute("transform","rotate("+b.toFixed(1)+")");
+    var turn="";
+    if(hd!=null){var df=((b-hd+540)%360)-180;turn=Math.abs(df)<2?"<b>On bearing</b>":"Turn <b>"+Math.round(Math.abs(df))+"°</b> ("+Math.round(Math.abs(df)*6400/360)+" mils) "+(df>0?"right":"left")}
+    $("cptinfo").innerHTML='<div class="site"><b>'+esc(T.n)+'</b></div>'
+      +'<div class="cpbig num">'+degTxt(b)+' · '+milTxt(b)+' mils <span class="sub">'+CPREF[ref].toLowerCase()+'</span></div>'
+      +'<div class="site num">Back azimuth '+degTxt(back)+' · '+milTxt(back)+' mils</div>'
+      +'<div class="site num">Distance '+distTxt(dist)+'</div>'
+      +(turn?'<div class="site">'+turn+'</div>':"");
+  }else{tg.setAttribute("visibility","hidden");$("cptinfo").innerHTML='<span class="sub">Waiting for GPS to work out the declination.</span>'}
+}
+
 /* ---- Start-up ---- */
 try{var s=JSON.parse(localStorage.getItem("zc2")||"null");if(s&&SW[s.c]){cur=s.c;night=!!s.n}if(s&&FM[s.f])fmt=s.f;}catch(e){}
 loadState();fillForm();fillCell();svFill();rtFill();flFill();
 apply();render();
 renderList();fillEditor();renderLinks();covHint();
-showTab(["map","survey","flights"].indexOf(ms.tab)>=0?ms.tab:"time");
+showTab(["map","survey","flights","compass"].indexOf(ms.tab)>=0?ms.tab:"time");
 })();
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
   var waitingSW=null,reloading=false,hadCtl=!!navigator.serviceWorker.controller;

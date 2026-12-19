@@ -1,7 +1,7 @@
 {
   "name": "RAF TIME",
   "short_name": "RAF TIME",
-  "description": "Zulu and local time, Julian date, MGRS location, maps and radio coverage",
+  "description": "Zulu and local time, Julian date, MGRS location, maps, radio coverage and compass",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
