@@ -18,6 +18,10 @@ Candidate spots within the survey radius are shortlisted from terrain (high poin
 ## Compass
 The dial shows mils (6400) on the outer ring and degrees on the inner ring, with the heading under the line at the top. The centre shows your MGRS grid, GPS accuracy, ground elevation (from the terrain tiles), antenna AGL (the station that follows your GPS, or the coverage radio) and GPS altitude. Headings and bearings can be magnetic, true or grid. Declination comes from the World Magnetic Model 2025 (NOAA/NCEI and BGS, valid to 2030), built into the app so it works offline; grid convergence and the G-M angle come from the UTM zone. Pick a station, the route pin or a typed grid to show a bearing marker, back azimuth, distance and which way to turn. On iPhone and iPad, tap **Start compass** to allow compass access. Phone compasses can be off by 10° or more near vehicles, metal and power lines.
 
+**Waypoints:** mark your GPS position or type a grid to save a named waypoint (up to 100). Each row shows live distance and bearing; tap **Go to** to put it on the dial, or tap the name to rename or delete it.
+
+**Backtrack:** tap **Start trail** when you set off and the app drops a point about every 10 m. Tap **Backtrack** and the dial marker leads you back along the trail, point by point, to where it started. Waypoints and the trail are stored on the phone and work with no signal. A web app can't use GPS in the background, so the trail only records while RAF TIME is open on screen (the screen is kept on for this); stretches with nothing recorded are flagged when you backtrack over them.
+
 ## Routing
 Road and path routes from the FOSSGIS OSRM servers (routing.openstreetmap.de), with router.project-osrm.org as a backup for driving. Straight line gives bearing, distance, climb and Naismith walking time.
 
