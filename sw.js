@@ -1,6 +1,6 @@
 // IMPORTANT: change this version number every time you update the app files on GitHub.
 // The browser only notices a new version of the app when this file changes.
-var CACHE = "raf-time-v25";
+var CACHE = "raf-time-v26";
 // Saved map areas and recently seen map squares. These names stay the same so app updates keep them.
 var OFFLINE = "raf-offline-v1", SEEN = "raf-seen-v1", SEEN_MAX = 1500, puts = 0;
 var FILES = ["./", "index.html", "leaflet.js", "leaflet.css", "borders.json", "aircraft-types.json", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];

@@ -22,7 +22,7 @@ The dial shows mils (6400) on the outer ring and degrees on the inner ring, with
 
 **Waypoints:** mark your GPS position or type a grid to save a named waypoint (up to 100). Each row shows live distance and bearing; tap **Go to** to put it on the dial, or tap the name to rename or delete it.
 
-**Trail:** tap **Start trail** on the Compass tab to record where you go (a point about every 10 m, with time and height). Waypoints drop by themselves at 100 m, 250 m, then every 250 m, plus one where you stop. You're warned at 80, 90, 95 and 100 of the 100 waypoints. **Save trail** keeps the trail on the phone and moves its automatic waypoints into it. **Export GPX** shares or downloads a plain GPX 1.1 file for CalTopo and other apps. Heights are the phone's GPS heights.
+**Trail:** tap **Start trail** on the Compass tab to record where you go (a point about every 10 m, with time and height). Waypoints drop by themselves at 100 m, 250 m, then every 250 m, plus one where you stop. You're warned at 80, 90, 95 and 100 of the 100 waypoints. **Save trail** keeps the trail on the phone, moves every waypoint in the list into it and leaves the list empty for the next trail. An open saved trail can copy its waypoints back to the list, take in listed waypoints, or have the distance waypoints added if it was recorded without them. **Export GPX** shares or downloads a plain GPX 1.1 file for CalTopo and other apps. Heights are the phone's GPS heights.
 
 **Backtrack:** works while recording or from a saved trail. The dial marker leads you back to the start, skipping loops and legs already walked twice. Stretches with nothing recorded are flagged.
 

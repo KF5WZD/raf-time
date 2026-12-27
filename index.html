@@ -3325,7 +3325,7 @@ function wpRender(){
       ed.appendChild(inp);ed.appendChild(ok);ed.appendChild(del);box.appendChild(ed);
     }
   });
-  wpLive(true);mcWps();
+  wpLive(true);mcWps();if(trOpen)trRender();
 }
 /* Distance and bearing on each row: only redone when the position, north reference or units change */
 function wpLive(force){
@@ -3599,17 +3599,26 @@ twoTap($("tkclr"),"Tap again to discard",function(){trkReset();trkMsg("Trail dis
 var TRS=[],trOpen=0;try{TRS=JSON.parse(localStorage.getItem("raftrails")||"[]")||[]}catch(e){}
 function trIdx(){try{localStorage.setItem("raftrails",JSON.stringify(TRS));return true}catch(e){return false}}
 function trLoad(id){try{return JSON.parse(localStorage.getItem("raftrail:"+id)||"null")}catch(e){return null}}
-function trWps(){return wpState().list.filter(function(w){return w.tr===TK.id}).map(function(w){return{n:w.n,ll:w.ll,t:w.t,e:w.e}})}
+function wpPack(L){return L.map(function(w){return{n:w.n,ll:w.ll,t:w.t,e:w.e,a:w.a}})}
+function trWps(){return wpPack(wpState().list)}
+function trPut(m,D){try{localStorage.setItem("raftrail:"+m.id,JSON.stringify(D))}catch(e){return false}m.wp=D.wps.length;m.au=D.wps.filter(function(w){return w.a}).length;trIdx();return true}
+/* The 100 m, 250 m, 500 m... waypoints for a trail recorded before the app dropped them itself */
+function wpsAlong(P){
+  var out=[],d=0,nd=100,last=null,L=P[P.length-1],mk=function(n,p){last=p;out.push({n:n,ll:[p[0],p[1]],t:p[3]?p[3]*1000:undefined,e:p[4],a:1})};
+  for(var k=1;k<P.length;k++){d+=gdist(P[k-1],P[k]);if(d>=nd){mk(mTxt(d<250?100:Math.floor(d/250)*250),P[k]);nd=ndAfter(d)}}
+  if(d>15&&(!last||gdist(last,L)>15))mk("End "+mTxt(Math.round(d/10)*10),L);
+  return out;
+}
 $("tksave").onclick=function(){
   if(TK.pts.length<2)return;
-  var id=TK.id,W=trWps(),n=$("tkname").value.trim()||trkName(),au=wpState().list.filter(function(w){return w.a&&w.tr===id}).length;
-  var m={id:id,n:n,t:TK.pts[0][3]||0,len:Math.round(TK.len),wp:W.length};
+  var id=TK.id,W=trWps(),n=$("tkname").value.trim()||trkName();
+  var m={id:id,n:n,t:TK.pts[0][3]||0,len:Math.round(TK.len),wp:W.length,au:W.filter(function(w){return w.a}).length};
   try{localStorage.setItem("raftrail:"+id,JSON.stringify({pts:TK.pts,wps:W}))}catch(e){trkMsg("There isn't enough storage left to save this trail. Export it as GPX, or delete an old saved trail and try again.");return}
   TRS=TRS.filter(function(x){return x.id!==id});TRS.unshift(m);
   if(!trIdx()){TRS.shift();localStorage.removeItem("raftrail:"+id);trkMsg("There isn't enough storage left to save this trail. Export it as GPX instead.");return}
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-  trkReset();trOpen=id;trRender();
-  trkMsg("Saved "+n+"."+(au?" Its "+au+" automatic waypoints moved into the saved trail, which frees up space in the list.":""));
+  wpDrop(function(){return true});wpMsg("");trkReset();trOpen=id;trRender();
+  trkMsg("Saved "+n+(W.length?" with its "+W.length+" waypoint"+(W.length===1?"":"s")+". The waypoint list is clear for your next trail.":"."));
 };
 function xe(t){return String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 /* Plain GPX 1.1 with no extensions, which mapping apps read most reliably. A gap starts a new segment. */
@@ -3658,6 +3667,22 @@ function trRender(){
       if(map)setTimeout(function(){$("map").scrollIntoView({block:"center"});map.invalidateSize();map.fitBounds(L.latLngBounds(D.pts.map(function(p){return[p[0],p[1]]})),{padding:[30,30],maxZoom:17})},60);
     }));
     mk("Backtrack",use(function(D){if(btStart(D.pts))trMsg("");else trMsg("No GPS fix yet, so backtracking can't start.")}));
+    var Lw=wpState().list.filter(function(w){return!TK.pts.length||w.tr!==TK.id}); // not the ones from a trail in progress
+    if(Lw.length)mk("Move in "+Lw.length+" listed waypoint"+(Lw.length===1?"":"s"),use(function(D){
+      D.wps=D.wps.concat(wpPack(Lw));if(!trPut(m,D)){trMsg("There isn't enough storage left.");return}
+      wpDrop(function(w){return Lw.indexOf(w)>=0});mcSaved(true);trRender();trMsg("Moved "+Lw.length+" into "+m.n+".");
+    }));
+    if(!m.au)mk("Add distance waypoints",use(function(D){
+      D.wps=D.wps.concat(wpsAlong(D.pts));if(!trPut(m,D)){trMsg("There isn't enough storage left.");return}
+      mcSaved(true);trRender();trMsg("Added waypoints at 100 m, 250 m, then every 250 m.");
+    }));
+    if(m.wp)mk("Copy waypoints to list",use(function(D){
+      var W=wpState(),c=0;D.wps.forEach(function(w){
+        if(W.list.some(function(x){return x.n===w.n&&gdist(x.ll,w.ll)<1})||W.list.length>=MAXWP)return;
+        W.list.push({id:W.nid++,n:w.n,ll:w.ll,t:w.t,e:w.e});c++;
+      });
+      msave();wpRender();cpFillTargets();trRender();trMsg("Copied "+c+" of "+D.wps.length+" to the waypoint list."+(W.list.length>=MAXWP?" The list is full.":""));
+    }));
     twoTap(mk("Delete"),"Tap again",function(){
       localStorage.removeItem("raftrail:"+m.id);TRS=TRS.filter(function(x){return x!==m});trIdx();if(MC.show===m.id){MC.show=0;mcSaved(true)}trRender();trMsg("Deleted "+m.n+".");
     });
