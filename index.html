@@ -245,20 +245,20 @@ html[data-night="1"] #map.simplemap{background:#000}
 #cpmil{font-size:clamp(1.2rem,6vw,1.7rem);font-weight:700}
 .cpwrap{position:relative;width:min(100%,400px);aspect-ratio:1;margin:6px auto 0}
 #cpsvg{display:block;width:100%;height:100%;overflow:visible}
-#cpsvg .cpring{fill:none;stroke:var(--line);stroke-width:2}
-#cpsvg .cpin{fill:var(--bg);stroke:var(--line);stroke-width:2}
-#cpsvg .cpk{stroke:var(--fg);stroke-width:2.2}
-#cpsvg .cpk2{stroke:var(--dim);stroke-width:1.2}
-#cpsvg text{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,monospace;text-anchor:middle;dominant-baseline:central}
-#cpsvg .cptm{fill:var(--fg);font-size:14px;font-weight:700}
-#cpsvg .cptm2{fill:var(--dim);font-size:11px}
-#cpsvg .cptd{fill:var(--fg);font-size:14px;font-weight:700}
-#cpsvg .cpcd{fill:var(--acc);font-size:22px;font-weight:800}
-#cpsvg .cplub{fill:var(--acc)}
-#cpsvg .cplubl{stroke:var(--acc);stroke-width:3}
-#cpsvg .cptgm{fill:#ffd23f;stroke:#000;stroke-width:1.5}
-#cpsvg .cptgl{stroke:#ffd23f;stroke-width:2.5;stroke-dasharray:6 5}
-html[data-night="1"] #cpsvg .cptgm{fill:#ff2a2a}html[data-night="1"] #cpsvg .cptgl{stroke:#ff2a2a}
+.cpdial .cpring{fill:none;stroke:var(--line);stroke-width:2}
+.cpdial .cpin{fill:var(--bg);stroke:var(--line);stroke-width:2}
+.cpdial .cpk{stroke:var(--fg);stroke-width:2.2}
+.cpdial .cpk2{stroke:var(--dim);stroke-width:1.2}
+.cpdial text{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,monospace;text-anchor:middle;dominant-baseline:central}
+.cpdial .cptm{fill:var(--fg);font-size:14px;font-weight:700}
+.cpdial .cptm2{fill:var(--dim);font-size:11px}
+.cpdial .cptd{fill:var(--fg);font-size:14px;font-weight:700}
+.cpdial .cpcd{fill:var(--acc);font-size:22px;font-weight:800}
+.cpdial .cplub{fill:var(--acc)}
+.cpdial .cplubl{stroke:var(--acc);stroke-width:3}
+.cpdial .cptgm{fill:#ffd23f;stroke:#000;stroke-width:1.5}
+.cpdial .cptgl{stroke:#ffd23f;stroke-width:2.5;stroke-dasharray:6 5}
+html[data-night="1"] .cpdial .cptgm{fill:#ff2a2a}html[data-night="1"] .cpdial .cptgl{stroke:#ff2a2a}
 .cpmid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48%;text-align:center;line-height:1.2;pointer-events:none}
 .cpmid .k{font-size:.6rem;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;margin-top:5px}
 .cpmid .v{font-size:clamp(.74rem,3.5vw,.98rem);font-weight:700}
@@ -267,6 +267,27 @@ html[data-night="1"] #cpsvg .cptgm{fill:#ff2a2a}html[data-night="1"] #cpsvg .cpt
 .cpbig{font-size:1.25rem;font-weight:700;color:var(--acc);margin:2px 0}
 .cpwarn{color:#ffb020}
 html[data-night="1"] .cpwarn{color:#ff2a2a}
+/* Compass laid over the map */
+.mcdial{position:absolute;transform:translate(-50%,-50%);overflow:visible;pointer-events:none;display:block}
+.mcdial .mcband{fill:none;stroke:var(--bg);stroke-width:84;opacity:.74}
+html[data-night="1"] .mcdial .mcband{opacity:.86}
+.mcdial text{paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.mcdial .mccase{stroke:#000;stroke-width:7}
+.mcdial .cpin{fill:none}
+.mcdial .cpk2{stroke:var(--fg);opacity:.7}
+.mcdial .cptm2{fill:var(--fg)}
+.mcdial .cplubl{stroke-width:4}
+.mcdial .cplub{stroke:#000;stroke-width:1.5}
+.mctrail{stroke:#ff851b;fill:none}
+.mcline{stroke:#ffd23f;fill:none}
+.mcline,.mctrail{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
+.wppin{background:#7fe0ff;cursor:pointer}
+.mctgt{background:#ffd23f;cursor:default}
+html[data-night="1"] .mctrail{stroke:#b01010}html[data-night="1"] .mcline{stroke:#ff2a2a}
+html[data-night="1"] .wppin{background:#a01010}html[data-night="1"] .mctgt{background:#ff2a2a}
+.mloc button svg{width:24px;height:24px;display:block;margin:auto}
+#mcbar{margin-top:12px}
+#mcbar .mchd{font-size:1.5rem;font-weight:700;color:var(--acc)}
 .cpnav{text-align:center;margin:8px 0 2px;font-size:1.05rem;line-height:1.4}
 .cpnav b{color:var(--acc)}
 .wprow{cursor:default}
@@ -315,7 +336,20 @@ html[data-night="1"] .cpwarn{color:#ff2a2a}
 
 <div id="tab-map" class="pane" role="tabpanel" aria-labelledby="tb-map" hidden>
  <div class="mapwrap">
-  <div class="mapslot" id="slot-map"><div id="map" aria-label="Map"></div></div>
+  <div class="mapslot" id="slot-map"><div id="map" aria-label="Map"></div>
+   <div class="tile" id="mcbar" hidden>
+    <div class="row num"><span><span class="mchd" id="mcdeg">---°</span> <span id="mcmil"></span></span><span class="lbl" id="mcacc"></span></div>
+    <div class="site num" id="mcnav"></div>
+    <div class="sub" id="mcmsg" role="status" aria-live="polite" style="margin-top:4px"></div>
+    <div class="bar" style="margin-top:10px">
+     <button class="btn sm" id="mcgo" type="button" aria-pressed="true" hidden>Start compass</button>
+     <button class="btn sm" id="mcsave" type="button" hidden>Save as waypoint</button>
+     <button class="btn sm" id="mcclr" type="button" hidden>Clear target</button>
+     <button class="btn sm" id="mcstop" type="button" hidden>Stop backtracking</button>
+     <button class="btn sm" id="mcoff" type="button">Hide compass</button>
+    </div>
+   </div>
+  </div>
   <div class="side">
    <section class="tile" aria-label="Stations">
     <div class="row" style="align-items:center"><span class="lbl">Stations <span id="stcount"></span></span><button class="btn sm" id="streset">Reset all</button></div>
@@ -362,6 +396,7 @@ html[data-night="1"] .cpwarn{color:#ff2a2a}
       <button class="btn" data-tap="chk">Checks a link</button>
       <button class="btn" data-tap="cell">Cell signal</button>
       <button class="btn" data-tap="route">Route to</button>
+      <button class="btn" data-tap="nav">Compass to</button>
     </div>
    </section>
 
@@ -602,7 +637,7 @@ html[data-night="1"] .cpwarn{color:#ff2a2a}
   <div class="row"><span class="lbl" id="cpref">Magnetic heading</span><span class="lbl" id="cpacc"></span></div>
   <div class="cphd num" aria-live="off"><span id="cpdeg">---°</span><span id="cpmil">---- mils</span></div>
   <div class="cpwrap">
-    <svg id="cpsvg" viewBox="-212 -216 424 428" role="img" aria-label="Compass dial. Outer ring mils, inner ring degrees">
+    <svg id="cpsvg" class="cpdial" viewBox="-212 -216 424 428" role="img" aria-label="Compass dial. Outer ring mils, inner ring degrees">
       <g id="cpcard"></g>
       <line class="cplubl" x1="0" y1="-154" x2="0" y2="-138"/>
       <polygon class="cplub" points="0,-196 -11,-214 11,-214"/>
@@ -838,7 +873,7 @@ $("night").onclick=function(){night=!night;apply();save()};
    MAP TAB
    ===================================================================== */
 var MK="rafmap",FT=0.3048,MAXST=12;
-var ms={cp:null,wp:null,tab:"time",base:"topo",view:null,tap:"add",f:50,r:15,env:0,s:-110,l:1,units:"metric",rxh:2,rxp:5,rxg:0,op:0.55,cv:"each",lines:true,sel:0,nid:1,st:null,cband:750,cr:10,cm:2,con:true,cspot:null,sv:null,rt:null,fl:null};
+var ms={cp:null,wp:null,mc:false,mctap:"add",tab:"time",base:"topo",view:null,tap:"add",f:50,r:15,env:0,s:-110,l:1,units:"metric",rxh:2,rxp:5,rxg:0,op:0.55,cv:"each",lines:true,sel:0,nid:1,st:null,cband:750,cr:10,cm:2,con:true,cspot:null,sv:null,rt:null,fl:null};
 function msave(){try{localStorage.setItem(MK,JSON.stringify(ms))}catch(e){}}
 var scaleCtl=null,map=null,bases={},MRK={},gpsM=null,gpsA=null,chkM=null,chkL=null,lastLink=null,runId=0,covBusy=false;
 var PAL=[[46,204,64],[30,120,255],[255,140,26],[190,80,255],[0,210,210],[255,60,110],[230,210,0],[170,120,70]];
@@ -872,7 +907,7 @@ function loadState(){
     if(st.c==null)st.c=/^\d+$/.test(st.n)?(+st.n-1)%PAL.length:(st.id-1)%PAL.length;
   });
   if(!ms.st.length)ms.nid=1;
-  if(["add","move","chk","cell","route"].indexOf(ms.tap)<0)ms.tap="add";
+  if(["add","move","chk","cell","route","nav"].indexOf(ms.tap)<0||(ms.tap==="nav"&&!ms.mc))ms.tap="add";
   if(["each","count","all"].indexOf(ms.cv)<0)ms.cv="each";
 }
 
@@ -881,11 +916,11 @@ function showTab(t){
   ms.tab=t;msave();
   root.setAttribute("data-tab",t);
   ["time","map","survey","flights","compass"].forEach(function(x){$("tab-"+x).hidden=x!==t;$("tb-"+x).setAttribute("aria-selected",x===t)});
-  cpShow(t==="compass");
   if(t!=="time"&&t!=="compass"){
     var slot=$("slot-"+t);if($("map").parentNode!==slot)slot.appendChild($("map"));
     initMap();svShow(t==="survey");flShow(t==="flights");segSync();
   }else flShow(false);
+  cpShow(t==="compass");mcSync();
 }
 $("tb-time").onclick=function(){showTab("time")};
 $("tb-map").onclick=function(){showTab("map")};
@@ -1237,9 +1272,9 @@ $("lines").onchange=function(){ms.lines=this.checked;msave();drawLines()};
 function segSync(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-tap]"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-tap")===ms.tap)});
   if(map)map.getContainer().style.cursor="crosshair";
-  if($("mrt"))$("mrt").textContent=ms.tab==="survey"?"Survey here":ms.tab==="flights"?"Area here":{add:"Add here",move:"Move here",chk:"Test",cell:"Cell here",route:"Route here"}[ms.tap];
+  if($("mrt"))$("mrt").textContent=ms.tab==="survey"?"Survey here":ms.tab==="flights"?"Area here":{add:"Add here",move:"Move here",chk:"Test",cell:"Cell here",route:"Route here",nav:"Go here"}[ms.tap];
 }
-Array.prototype.forEach.call(document.querySelectorAll("[data-tap]"),function(b){b.onclick=function(){ms.tap=b.getAttribute("data-tap");msave();segSync()}});
+Array.prototype.forEach.call(document.querySelectorAll("[data-tap]"),function(b){b.onclick=function(){var k=b.getAttribute("data-tap");if(k==="nav"&&!ms.mc){mcSet(true);return}ms.tap=k;msave();segSync()}});
 function covMsg(t){$("covmsg").textContent=t}
 function prog(f){$("progb").style.width=Math.round(f*100)+"%"}
 
@@ -1265,9 +1300,17 @@ function initMap(){
   new Sw().addTo(map);
   var Lc=L.Control.extend({options:{position:"topright"},onAdd:function(){
     var d=L.DomUtil.create("div","leaflet-bar mctl mloc"),b=L.DomUtil.create("button","",d);b.type="button";b.innerHTML="&#9678;";b.title="Centre on my GPS";b.setAttribute("aria-label","Centre on my GPS");
-    b.onclick=function(){if(pos)map.setView([pos.latitude,pos.longitude],Math.max(map.getZoom(),14));else stMsg("No GPS fix yet.")};
+    b.onclick=function(){MC.follow=true;if(pos)map.setView([pos.latitude,pos.longitude],Math.max(map.getZoom(),14));else stMsg("No GPS fix yet.")};
     L.DomEvent.disableClickPropagation(d);return d}});
   new Lc().addTo(map);
+  var Cc=L.Control.extend({options:{position:"topright"},onAdd:function(){
+    var d=L.DomUtil.create("div","leaflet-bar mctl mloc"),b=L.DomUtil.create("button","",d);b.type="button";b.id="mcbtn";b.title="Compass on the map";b.setAttribute("aria-label","Compass on the map");
+    b.innerHTML='<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M0-8 3.2 0H-3.2Z" fill="currentColor"/><path d="M0 7.5 2.6 0H-2.6Z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
+    b.onclick=function(){mcSet(!ms.mc)};
+    L.DomEvent.disableClickPropagation(d);return d}});
+  new Cc().addTo(map);
+  map.createPane("mcdial").style.zIndex=450;map.getPane("mcdial").style.pointerEvents="none";
+  map.on("dragstart",function(){MC.follow=false});map.on("resize",mcSize);
   setBase(ms.base);
   if(ms.view)map.setView([ms.view[0],ms.view[1]],ms.view[2]);
   else if(pos)map.setView([pos.latitude,pos.longitude],13);
@@ -1286,6 +1329,7 @@ function tapAt(ll){
   if(ms.tab==="survey"){svSetCentre(ll);return}
   if(ms.tab==="flights"){flSetCentre(ll);return}
   if(ms.tap==="route"){rtSetTo(ll,false);return}
+  if(ms.tap==="nav"){mcTap(ll);return}
   if(ms.tap==="add")addStation(ll);
   else if(ms.tap==="move"){var st=selSt();if(st){moveStation(st,ll);stMsg(lab(st)+" moved to "+mgrs(ll[0],ll[1])[0]+".")}else addStation(ll)}
   else if(ms.tap==="cell"){setCellSpot(ll);cellFind()}
@@ -1328,7 +1372,7 @@ function syncMarkers(){
     if(!m){
       m=MRK[st.id]=L.marker(st.ll,{draggable:true,keyboard:true,icon:icon,title:lab(st)+" (drag to move)"}).addTo(map);
       m.on("dragend",function(){var p=m.getLatLng(),s=stById(st.id);if(s){moveStation(s,[p.lat,p.lng]);stMsg(lab(s)+" moved to "+mgrs(p.lat,p.lng)[0]+".")}});
-      m.on("click",function(){ms.sel=st.id;edOpen=true;msave();renderList();fillEditor();syncMarkers();readoutRefresh()});
+      m.on("click",function(){if(ms.tab==="map"&&ms.tap==="nav"&&!st.gps){mcPick("st:"+st.id);return}ms.sel=st.id;edOpen=true;msave();renderList();fillEditor();syncMarkers();readoutRefresh()});
     }else{m.setLatLng(st.ll);m.setIcon(icon)}
     m.options.title=lab(st);
     m.setZIndexOffset(sel?1000:0);
@@ -3026,7 +3070,11 @@ function degTxt(d){return String(Math.round(n360(d))%360).padStart(3,"0")+"°"}
 /* ---- Build the dial once ---- */
 function cpBuild(){
   var svg=$("cpsvg");if(svg.getAttribute("data-built"))return;svg.setAttribute("data-built","1");
-  var NS="http://www.w3.org/2000/svg",card=$("cpcard");
+  cpDial($("cpcard")).id="cptg";
+}
+/* Draws the rings into a <g> and returns the target marker */
+function cpDial(card){
+  var NS="http://www.w3.org/2000/svg";
   function el(tag,at,par){var e=document.createElementNS(NS,tag);for(var k in at)e.setAttribute(k,at[k]);(par||card).appendChild(e);return e}
   function pt(r,deg){var a=deg*D2R;return[r*Math.sin(a),-r*Math.cos(a)]}
   function tick(r1,r2,deg,cls){var p=pt(r1,deg),q=pt(r2,deg);el("line",{x1:p[0].toFixed(2),y1:p[1].toFixed(2),x2:q[0].toFixed(2),y2:q[1].toFixed(2),"class":cls})}
@@ -3043,9 +3091,10 @@ function cpBuild(){
   for(d=45;d<360;d+=90)tick(140,132,d,"cpk2");
   el("circle",{r:114,"class":"cpin"});
   /* Target marker sits on the card so it turns with it */
-  var tg=el("g",{id:"cptg",visibility:"hidden"});
+  var tg=el("g",{visibility:"hidden"});
   el("polygon",{points:"0,-200 -10,-178 0,-184 10,-178","class":"cptgm"},tg);
   el("line",{x1:0,y1:-178,x2:0,y2:-116,"class":"cptgl"},tg);
+  return tg;
 }
 
 /* ---- Sensor ---- */
@@ -3077,7 +3126,7 @@ function cpListen(){
   if(CP.on)return;CP.on=true;
   if("ondeviceorientationabsolute" in window)window.addEventListener("deviceorientationabsolute",cpOri);
   else window.addEventListener("deviceorientation",cpOri);
-  $("cpgo").hidden=true;
+  cpAsk(false);
   clearTimeout(CP.timer);
   CP.timer=setTimeout(function(){if(!CP.got)cpMsg("No compass reading from this device. Computers and some browsers have no compass sensor; the dial stays north-up and still shows bearings.")},3000);
 }
@@ -3087,23 +3136,24 @@ function cpStop(){
 }
 function cpStart(user){
   var D=window.DeviceOrientationEvent;
-  if(!D){cpMsg("This browser has no compass support. The dial stays north-up and still shows bearings.");$("cpgo").hidden=true;return}
+  if(!D){cpMsg("This browser has no compass support. The dial stays north-up and still shows bearings.");cpAsk(false);return}
   if(typeof D.requestPermission==="function"){
     // iPhone and iPad: only a tap can ask for motion and compass access
-    if(!user){$("cpgo").hidden=false;cpMsg("Tap <b>Start compass</b> to let RAF TIME read the compass.");return}
+    if(!user){cpAsk(true);cpMsg("Tap <b>Start compass</b> to let RAF TIME read the compass.");return}
     D.requestPermission().then(function(s){
       if(s==="granted")cpListen();
       else cpMsg("Compass access was not allowed. To allow it, close and reopen the app, then tap Start compass and choose Allow.");
     }).catch(function(){cpMsg("Couldn't ask for compass access. Tap Start compass again.")});
   }else cpListen();
 }
-$("cpgo").onclick=function(){cpStart(true)};
-function cpShow(on){cpBuild();if(on){wpRender();trkUI();cpFillTargets();cpStart(false);cpPos();cpDraw()}else cpStop()}
-function cpMsg(h){$("cpmsg").innerHTML=h}
+function cpAsk(on){$("cpgo").hidden=$("mcgo").hidden=!on}
+$("cpgo").onclick=$("mcgo").onclick=function(){cpStart(true)};
+function cpShow(on){cpBuild();if(on){wpRender();trkUI();cpFillTargets();if(!CP.on)cpStart(false);cpPos();cpDraw()}else if(!mcOn())cpStop()}
+function cpMsg(h){$("cpmsg").innerHTML=h;$("mcmsg").innerHTML=h}
 
 /* ---- Position-based values: declination, grid convergence, ground elevation ---- */
 function cpPos(){
-  if(!pos||$("tab-compass").hidden)return;
+  if(!pos||($("tab-compass").hidden&&!mcOn()))return;
   var ll=[pos.latitude,pos.longitude];
   if(!CP.dll||gdist(CP.dll,ll)>500){CP.dll=ll;CP.decl=wmmDecl(ll[0],ll[1],0,decYear(new Date()));CP.gc=gridConv(ll[0],ll[1])}
   if(!CP.elBusy&&(!CP.ell||gdist(CP.ell,ll)>30)){
@@ -3143,7 +3193,7 @@ function cpFillTargets(){
 }
 function cpSetTgt(v){
   if(TK.bt&&v!=="back"){TK.bt=false;trkSave();wlSync();trkMsg("Backtracking stopped because you picked another target. Tap Backtrack to pick the trail up again.")}
-  cpState().tgt=v;msave();cpFillTargets();trkUI();wpLive(true);cpDraw();
+  cpState().tgt=v;msave();cpFillTargets();trkUI();wpLive(true);mcWps();cpDraw();
 }
 $("cptgt").onchange=function(){cpSetTgt(this.value)};
 function cpSetGrid(){
@@ -3215,7 +3265,7 @@ function wpRender(){
       ed.appendChild(inp);ed.appendChild(ok);ed.appendChild(del);box.appendChild(ed);
     }
   });
-  wpLive(true);
+  wpLive(true);mcWps();
 }
 /* Distance and bearing on each row: only redone when the position, north reference or units change */
 function wpLive(force){
@@ -3251,6 +3301,7 @@ function trkMe(){return[pos.latitude,pos.longitude]}
 function trkFix(){
   if(TK.on)trkAdd();else if(TK.bt)trkStep();
   if(!$("tab-compass").hidden)trkUI();
+  mcLive();
 }
 function trkAdd(){
   if(pos.accuracy>50)return;
@@ -3334,6 +3385,7 @@ function wlSync(){
 document.addEventListener("visibilitychange",wlSync);
 
 function trkUI(){
+  mcLive();
   var n=TK.pts.length,rec=$("tkrec"),bk=$("tkback");
   $("tkstate").textContent=TK.bt?"Backtracking":TK.on?"Recording":"";
   rec.hidden=TK.bt;rec.textContent=TK.on?"Stop recording":n&&!TK.done?"Resume trail":"Start trail";rec.setAttribute("aria-pressed",!TK.on&&!n);
@@ -3377,20 +3429,152 @@ twoTap($("tkclr"),"Tap again to clear",function(){
 });
 tkLen=trkSum(TK.pts.length-1);
 
+/* Heading in the chosen north reference, or null */
+function cpHead(){
+  if(!CP.got||!CP.on||(cpState().ref!=="mag"&&CP.decl==null))return null;
+  return fromTrue(CP.raw+(CP.decl||0));
+}
+function cpTurn(b,hd){
+  if(hd==null)return"";
+  var df=((b-hd+540)%360)-180,a=Math.abs(df);
+  return a<2?"<b>On bearing</b>":"Turn <b>"+Math.round(a)+"°</b> ("+Math.round(a*6400/360)+" mils) "+(df>0?"right":"left");
+}
+function cpNavHTML(T,b,me,turn){
+  var bk=cpState().tgt==="back";
+  return"<b>"+esc(T.n)+"</b> "+degTxt(b)+" · "+(bk?distTxt(trkLeft(me))+" to start":distTxt(gdist(me,T.ll)))+(turn?"<br>"+turn:"")+(bk?trkWarn(me):"");
+}
+function cpAccTxt(){return CP.got&&CP.on&&CP.acc!=null?(CP.acc<0?"Calibrate: move phone in a figure 8":"±"+Math.round(CP.acc)+"°"):""}
+
+/* ---- Compass on the Map tab ----
+   The map stays north-up, so the dial does too: it sits on your position and the pointer turns with the phone.
+   Rings are turned from true north by the declination or grid convergence to match the chosen north. */
+var MC={m:null,svg:null,card:null,tg:null,lub:null,line:null,trail:null,pin:null,wps:[],follow:false,ask:null};
+function mcOn(){return!!(ms.mc&&ms.tab==="map"&&map)}
+function mcSet(on){
+  if(on===!!ms.mc)return;
+  ms.mc=on;MC.ask=null;
+  if(on){
+    if(ms.tap!=="nav")ms.mctap=ms.tap;
+    ms.tap="nav";MC.follow=true;msave();cpMsg("");
+    if(pos&&map)map.setView([pos.latitude,pos.longitude],Math.max(map.getZoom(),14));
+    mcSync();cpStart(true); // this runs from a tap, so iPhone can ask for compass access
+  }else{if(ms.tap==="nav")ms.tap=ms.mctap||"add";msave();mcSync();cpStop()}
+  segSync();
+}
+function mcSync(){
+  var on=mcOn(),btn=$("mcbtn");
+  $("mcbar").hidden=!ms.mc||ms.tab!=="map";
+  if(!map)return;
+  if(btn){btn.setAttribute("aria-pressed",!!ms.mc);btn.parentNode.hidden=ms.tab!=="map"}
+  if(!on){
+    [MC.m,MC.line,MC.trail,MC.pin].concat(MC.wps).forEach(function(x){if(x)map.removeLayer(x)});
+    MC.m=MC.line=MC.trail=MC.pin=null;MC.wps=[];return;
+  }
+  if(!CP.on)cpStart(false);
+  cpFillTargets();mcWps();cpPos();mcLive();mcDraw();
+}
+function mcSize(){
+  if(!MC.svg||!map)return;
+  var z=map.getSize(),d=Math.round(Math.max(240,Math.min(460,Math.min(z.x,z.y)*.88)));
+  MC.svg.setAttribute("width",d);MC.svg.setAttribute("height",d);
+}
+function mcMake(ll){
+  var NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg"),mk=function(t,at,p){var e=document.createElementNS(NS,t);for(var k in at)e.setAttribute(k,at[k]);p.appendChild(e);return e};
+  svg.setAttribute("viewBox","-216 -216 432 432");svg.setAttribute("class","cpdial mcdial");svg.setAttribute("aria-hidden","true");
+  mk("circle",{r:156,"class":"mcband"},svg);
+  MC.card=mk("g",{},svg);MC.tg=cpDial(MC.card);
+  MC.lub=mk("g",{},svg);
+  mk("line",{"class":"mccase",x1:0,y1:-23,x2:0,y2:-196},MC.lub);
+  mk("line",{"class":"cplubl",x1:0,y1:-24,x2:0,y2:-196},MC.lub);
+  mk("polygon",{"class":"cplub",points:"0,-214 -11,-194 11,-194"},MC.lub);
+  MC.svg=svg;
+  var box=document.createElement("div");box.appendChild(svg);
+  MC.m=L.marker(ll,{pane:"mcdial",interactive:false,keyboard:false,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:box})}).addTo(map);
+  mcSize();
+}
+/* Waypoint pins */
+function mcWps(){
+  if(!mcOn())return;
+  MC.wps.forEach(function(m){map.removeLayer(m)});
+  MC.wps=wpState().list.map(function(w){
+    return L.marker(w.ll,{title:"Go to "+w.n,zIndexOffset:500,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin wppin'+(cpState().tgt==="wp:"+w.id?" sel":"")+'">'+esc(w.n)+"</div>"})}).addTo(map).on("click",function(){mcPick("wp:"+w.id)});
+  });
+}
+/* Trail, target pin and the line to it: on each GPS fix or change of target */
+function mcLive(){
+  if(!mcOn())return;
+  var P=TK.pts.map(function(p){return[p[0],p[1]]}),T=cpTarget(),t=cpState().tgt;
+  if(P.length>1){if(MC.trail)MC.trail.setLatLngs(P);else MC.trail=L.polyline(P,{className:"mctrail",weight:4,opacity:.85,interactive:false}).addTo(map)}
+  else if(MC.trail){map.removeLayer(MC.trail);MC.trail=null}
+  var ln=T&&pos?[trkMe(),T.ll]:null;
+  if(ln){if(MC.line)MC.line.setLatLngs(ln);else MC.line=L.polyline(ln,{className:"mcline",weight:3,dashArray:"8 7",interactive:false}).addTo(map)}
+  else if(MC.line){map.removeLayer(MC.line);MC.line=null}
+  var pin=T&&(t==="grid"||t==="route")?T.ll:null;
+  if(pin){if(MC.pin)MC.pin.setLatLng(pin);else MC.pin=L.marker(pin,{interactive:false,keyboard:false,zIndexOffset:900,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin mctgt">Go to</div>'})}).addTo(map)}
+  else if(MC.pin){map.removeLayer(MC.pin);MC.pin=null}
+  if(pos){
+    if(MC.m)MC.m.setLatLng(trkMe());else mcMake(trkMe());
+    if(MC.follow){if(map.getZoom()<12)map.setView(trkMe(),14);else map.panTo(trkMe())}
+  }
+}
+/* A tap picks the target. While backtracking it asks first, so a stray tap can't lose the way back. */
+function mcTap(ll){mcPick([+ll[0].toFixed(6),+ll[1].toFixed(6)])}
+function mcPick(v){
+  if(TK.bt){MC.ask=v;mcDraw();return}
+  MC.ask=null;mcGoTo(v);
+}
+function mcGoTo(v){
+  cpMsg("");
+  if(typeof v==="string")cpSetTgt(v);else{cpState().tll=v;cpSetTgt("grid")}
+}
+$("mcoff").onclick=function(){mcSet(false)};
+$("mcclr").onclick=function(){if(MC.ask){MC.ask=null;mcDraw()}else cpSetTgt("none")};
+$("mcstop").onclick=function(){if(MC.ask){var v=MC.ask;MC.ask=null;mcGoTo(v)}else cpSetTgt("none")};
+$("mcsave").onclick=function(){
+  var c=cpState(),W=wpState(),n=W.list.length;if(c.tgt!=="grid"||!c.tll)return;
+  $("wpn").value="";
+  if(wpAdd(c.tll))cpSetTgt("wp:"+W.list[n].id);
+  cpMsg(esc($("wpmsg").textContent)+(W.list.length>n?" You can rename it on the Compass tab.":""));
+};
+function mcDraw(){
+  if(!mcOn())return;
+  var c=cpState(),hd=cpHead(),T=cpTarget(),h="",vis="hidden";
+  $("mcdeg").textContent=hd==null?"---°":degTxt(hd);
+  $("mcmil").textContent=(hd==null?"----":milTxt(hd))+" mils "+CPREF[c.ref].toLowerCase();
+  $("mcacc").textContent=cpAccTxt();$("mcacc").classList.toggle("cpwarn",CP.acc!=null&&(CP.acc<0||CP.acc>15));
+  if(MC.m){
+    MC.card.setAttribute("transform","rotate("+(-fromTrue(0)).toFixed(1)+")");
+    MC.lub.setAttribute("visibility",hd==null?"hidden":"visible");
+    if(hd!=null)MC.lub.setAttribute("transform","rotate("+n360(CP.raw+(CP.decl||0)).toFixed(1)+")");
+  }
+  if(!pos)h="Waiting for GPS. The compass appears on the map at your position.";
+  else if(!T)h=TK.done?"<b>Back at the start of the trail</b>":ms.tap==="nav"?"Tap the map to pick a spot to go to.":"No target. Set <b>Tapping the map</b> to Compass to, then tap a spot.";
+  else if(CP.decl==null)h="Waiting for GPS to work out the declination.";
+  else{
+    var me=trkMe(),b=fromTrue(gbear(me,T.ll));
+    vis="visible";MC.tg.setAttribute("transform","rotate("+b.toFixed(1)+")");
+    h=cpNavHTML(T,b,me,cpTurn(b,hd));
+  }
+  if(MC.m)MC.tg.setAttribute("visibility",vis);
+  if(MC.ask)h="You're backtracking. Stop, and go to the spot you tapped instead?";
+  $("mcnav").innerHTML=h;
+  $("mcsave").hidden=!!MC.ask||c.tgt!=="grid"||!T;
+  $("mcclr").hidden=!MC.ask&&(!T||TK.bt);$("mcclr").textContent=MC.ask?"Keep backtracking":"Clear target";
+  $("mcstop").hidden=!TK.bt;$("mcstop").textContent=MC.ask?"Stop and go there":"Stop backtracking";
+}
+
 /* ---- Draw ---- */
 function cpDraw(){
+  mcDraw();
   if($("tab-compass").hidden)return;
   var c=cpState(),ref=c.ref,live=CP.got&&CP.on;
   Array.prototype.forEach.call(document.querySelectorAll("[data-cpref]"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-cpref")===ref)});
   // Sensor gives magnetic heading; True and Grid need the declination from a GPS fix
-  var needDecl=ref!=="mag"&&CP.decl==null,hd=null;
-  if(live&&!needDecl){var tru=n360(CP.raw+(CP.decl||0));hd=fromTrue(tru)}
+  var needDecl=ref!=="mag"&&CP.decl==null,hd=cpHead();
   $("cpref").textContent=CPREF[ref]+" heading";
   $("cpdeg").textContent=hd==null?"---°":degTxt(hd);
   $("cpmil").textContent=hd==null?"---- mils":milTxt(hd)+" mils";
-  var acc="";
-  if(live&&CP.acc!=null)acc=CP.acc<0?"Calibrate: move phone in a figure 8":"±"+Math.round(CP.acc)+"°";
-  $("cpacc").textContent=acc;
+  $("cpacc").textContent=cpAccTxt();
   $("cpacc").classList.toggle("cpwarn",live&&CP.acc!=null&&(CP.acc<0||CP.acc>15));
   $("cpcard").setAttribute("transform","rotate("+(-(hd||0)).toFixed(1)+")");
   if(needDecl&&live)cpMsg("True and Grid headings need a GPS fix to work out the declination. Showing north-up until then.");
@@ -3427,11 +3611,8 @@ function cpDraw(){
   if(ref!=="mag"||CP.decl!=null){
     var b=fromTrue(bt),back=n360(b+180);
     tg.setAttribute("visibility","visible");tg.setAttribute("transform","rotate("+b.toFixed(1)+")");
-    var turn="";
-    if(hd!=null){var df=((b-hd+540)%360)-180;turn=Math.abs(df)<2?"<b>On bearing</b>":"Turn <b>"+Math.round(Math.abs(df))+"°</b> ("+Math.round(Math.abs(df)*6400/360)+" mils) "+(df>0?"right":"left")}
-    var bk=c.tgt==="back";
-    nav.hidden=false;
-    nav.innerHTML='<b>'+esc(T.n)+'</b> '+degTxt(b)+' · '+(bk?distTxt(trkLeft(me))+' to start':distTxt(dist))+(turn?'<br>'+turn:'')+(bk?trkWarn(me):'');
+    var turn=cpTurn(b,hd),bk=c.tgt==="back";
+    nav.hidden=false;nav.innerHTML=cpNavHTML(T,b,me,turn);
     $("cptinfo").innerHTML='<div class="site"><b>'+esc(T.n)+'</b></div>'
       +'<div class="cpbig num">'+degTxt(b)+' · '+milTxt(b)+' mils <span class="sub">'+CPREF[ref].toLowerCase()+'</span></div>'
       +'<div class="site num">Back azimuth '+degTxt(back)+' · '+milTxt(back)+' mils</div>'
