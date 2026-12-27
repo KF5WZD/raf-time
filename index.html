@@ -282,6 +282,27 @@ html[data-night="1"] .mcdial .mcband{opacity:.86}
 .mcline{stroke:#ffd23f;fill:none}
 .mcline,.mctrail{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
 .wppin{background:#7fe0ff;cursor:pointer}
+.wppin.auto{font-size:9px;padding:2px 5px;border-width:1px;background:#ffc48a}
+.mcsaved{stroke:#4db8ff;fill:none;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
+html[data-night="1"] .mcsaved{stroke:#ff6060}html[data-night="1"] .wppin.auto{background:#700}
+.mctl{flex-wrap:wrap}
+#ofpb{height:100%;width:0;background:var(--acc)}
+#toast{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:3100;max-width:536px;margin:0 auto;background:var(--tile);border:2px solid var(--acc);border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.5);display:flex;gap:10px;align-items:center}
+#toast .tx{flex:1;min-width:0;font-size:.95rem;line-height:1.35}
+#toast .btn{flex:none}
+/* Battery saver: near-black screen while the trail records */
+#pkt{position:fixed;inset:0;z-index:3000;background:#000;color:#4a4a4a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:.95rem}
+#pkt .big{font-size:2.2rem;font-weight:700}
+#pkbtn{margin-top:30px;width:150px;height:150px;border-radius:50%;border:2px solid #333;background:#000;color:#5a5a5a;font:inherit;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#pkbtn.hold{border-color:#777;color:#999;transition:border-color 1s}
+#pkbtn.rdy{border-color:#999;color:#ccc}
+#pktg{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px dashed #ccc;color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#pktg.in{border-style:solid;background:#333}
+html[data-pkt] #toast{pointer-events:none;opacity:.45}
+html[data-night="1"] #pkbtn.rdy,html[data-night="1"] #pktg{color:#ff2a2a;border-color:#ff2a2a}html[data-night="1"] #pktg.in{background:#400}
+html[data-night="1"] #pkt,html[data-night="1"] #pkbtn{color:#600}
+html[data-pkt] body>*:not(#pkt):not(#toast){visibility:hidden}
+html[data-pkt],html[data-pkt] body{background:#000;overflow:hidden}
 .mctgt{background:#ffd23f;cursor:default}
 html[data-night="1"] .mctrail{stroke:#b01010}html[data-night="1"] .mcline{stroke:#ff2a2a}
 html[data-night="1"] .wppin{background:#a01010}html[data-night="1"] .mctgt{background:#ff2a2a}
@@ -401,6 +422,16 @@ html[data-night="1"] .wppin{background:#a01010}html[data-night="1"] .mctgt{backg
    </section>
 
 
+
+   <section class="tile" aria-label="Offline map">
+    <div class="lbl">Offline map</div>
+    <div class="sub" style="margin-top:4px">Saves the USGS topo map and terrain heights to this phone so the map works with no signal. United States only.</div>
+    <div class="form"><label class="wide">Distance around the spot<select id="ofr"></select></label></div>
+    <div class="bar" style="margin-top:10px"><button class="btn" id="ofgps" type="button" aria-pressed="true">Save around me</button><button class="btn" id="ofctr" type="button">Save around map centre</button><button class="btn" id="ofstop" type="button" hidden>Stop</button></div>
+    <div class="prog" id="ofpw" hidden><div id="ofpb"></div></div>
+    <div class="readout" id="ofmsg" role="status" aria-live="polite" style="margin-top:8px"></div>
+    <div class="bar" style="margin-top:8px"><button class="btn sm" id="ofdel" type="button" hidden>Delete saved maps</button></div>
+   </section>
 
    <section class="tile" id="rtt" aria-label="Route">
     <div class="row" style="align-items:center"><span class="lbl">Route</span><button class="btn sm" id="rtclr" type="button">Clear</button></div>
@@ -665,6 +696,21 @@ html[data-night="1"] .wppin{background:#a01010}html[data-night="1"] .mctgt{backg
   <div id="cptinfo" style="margin-top:10px"></div>
   <p class="sub" style="margin:10px 0 0">Phone compasses can be off by 10° or more near vehicles, metal and power lines. Step away from them, and hold the phone flat or upright with the camera facing the way you look.</p>
 </section>
+<section class="tile" aria-label="Trail">
+  <div class="row"><span class="lbl">Trail</span><span class="lbl" id="tkstate"></span></div>
+  <div class="site num" id="tkinfo" style="margin-top:8px"></div>
+  <div class="inl" id="tknw" style="margin-top:10px" hidden><input id="tkname" class="txt" type="text" maxlength="40" autocomplete="off" aria-label="Trail name"><button class="btn" id="tksave" type="button" aria-pressed="true">Save trail</button></div>
+  <div class="bar" style="margin-top:10px">
+    <button class="btn" id="tkrec" type="button"></button>
+    <button class="btn" id="tkback" type="button"></button>
+    <button class="btn" id="tkjoin" type="button">Rejoin nearest point</button>
+    <button class="btn" id="tkpkt" type="button">Battery saver screen</button>
+    <button class="btn" id="tkgpx" type="button">Export GPX</button>
+    <button class="btn" id="tkclr" type="button">Discard</button>
+  </div>
+  <div class="sub" id="tkmsg" role="status" aria-live="polite" style="margin-top:8px"></div>
+  <p class="sub" style="margin:10px 0 0">Waypoints drop by themselves at 100 m, 250 m, then every 250 m, plus one where you stop. Phones cut off GPS to web apps when they're locked, so use <b>Battery saver screen</b> instead of the lock button: the screen goes black and the trail keeps recording. To get back, hold the circle for a second, then slide to the spot that appears.</p>
+</section>
 <section class="tile" aria-label="Waypoints">
   <div class="row"><span class="lbl">Waypoints <span id="wpcount"></span></span></div>
   <div class="inl" style="margin-top:8px">
@@ -678,17 +724,10 @@ html[data-night="1"] .wppin{background:#a01010}html[data-night="1"] .mctgt{backg
   <div class="sub" id="wpmsg" role="status" aria-live="polite" style="margin-top:8px"></div>
   <div class="stlist" id="wplist"></div>
 </section>
-<section class="tile" aria-label="Backtrack">
-  <div class="row"><span class="lbl">Backtrack</span><span class="lbl" id="tkstate"></span></div>
-  <div class="site num" id="tkinfo" style="margin-top:8px"></div>
-  <div class="bar" style="margin-top:10px">
-    <button class="btn" id="tkrec" type="button"></button>
-    <button class="btn" id="tkback" type="button"></button>
-    <button class="btn" id="tkjoin" type="button">Rejoin nearest point</button>
-    <button class="btn" id="tkclr" type="button">Clear trail</button>
-  </div>
-  <div class="sub" id="tkmsg" role="status" aria-live="polite" style="margin-top:8px"></div>
-  <p class="sub" style="margin:10px 0 0">The trail only records while RAF TIME is open on screen. Locking the phone or switching apps pauses it, so the screen is kept on while a trail is recording or being followed. That uses more battery.</p>
+<section class="tile" aria-label="Saved trails">
+  <div class="row"><span class="lbl">Saved trails <span id="trcount"></span></span></div>
+  <div class="stlist" id="trlist"></div>
+  <div class="sub" id="trmsg" role="status" aria-live="polite" style="margin-top:6px"></div>
 </section>
 </div>
 
@@ -701,6 +740,8 @@ html[data-night="1"] .wppin{background:#a01010}html[data-night="1"] .mctgt{backg
   <div id="sws" class="panel" role="group" aria-label="Color choices"></div>
 </section>
 
+<div id="toast" role="alert" hidden><div class="tx" id="toasttx"></div><button class="btn sm" id="toastgo" type="button" aria-pressed="true" hidden></button><button class="btn sm" id="toastx" type="button" aria-label="Dismiss">✕</button></div>
+<div id="pkt" hidden><div class="num big" id="pkt1"></div><div class="num" id="pkt2"></div><button id="pkbtn" type="button">Hold to open</button><div id="pktg" aria-hidden="true" hidden>Slide here</div></div>
 <div id="upd" role="status" aria-live="polite">
   <b>Update available</b>
   <div class="sub" style="margin-top:4px">A new version of RAF TIME is ready. Tap <b>Update now</b> and the app will reload with the latest version. Your settings are kept.</div>
@@ -835,7 +876,12 @@ function nofix(err){
   detail=err&&err.code===1?"Location permission denied. Allow location for this page in browser settings.":"Go outdoors or wait for the GPS to lock";
   render();
 }
-if(navigator.geolocation){navigator.geolocation.watchPosition(fix,nofix,{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}
+var gpsW=null;
+function gpsWatch(){
+  if(gpsW!=null&&navigator.geolocation.clearWatch)navigator.geolocation.clearWatch(gpsW);
+  gpsW=navigator.geolocation.watchPosition(fix,nofix,{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+}
+if(navigator.geolocation)gpsWatch()
 else{status="GPS unavailable";detail="This browser does not support location.";render()}
 
 /* ---------- Colors and night mode ---------- */
@@ -873,8 +919,9 @@ $("night").onclick=function(){night=!night;apply();save()};
    MAP TAB
    ===================================================================== */
 var MK="rafmap",FT=0.3048,MAXST=12;
-var ms={cp:null,wp:null,mc:false,mctap:"add",tab:"time",base:"topo",view:null,tap:"add",f:50,r:15,env:0,s:-110,l:1,units:"metric",rxh:2,rxp:5,rxg:0,op:0.55,cv:"each",lines:true,sel:0,nid:1,st:null,cband:750,cr:10,cm:2,con:true,cspot:null,sv:null,rt:null,fl:null};
+var ms={cp:null,wp:null,off:null,mc:false,mctap:"add",tab:"time",base:"topo",view:null,tap:"add",f:50,r:15,env:0,s:-110,l:1,units:"metric",rxh:2,rxp:5,rxg:0,op:0.55,cv:"each",lines:true,sel:0,nid:1,st:null,cband:750,cr:10,cm:2,con:true,cspot:null,sv:null,rt:null,fl:null};
 function msave(){try{localStorage.setItem(MK,JSON.stringify(ms))}catch(e){}}
+var USGS="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}";
 var scaleCtl=null,map=null,bases={},MRK={},gpsM=null,gpsA=null,chkM=null,chkL=null,lastLink=null,runId=0,covBusy=false;
 var PAL=[[46,204,64],[30,120,255],[255,140,26],[190,80,255],[0,210,210],[255,60,110],[230,210,0],[170,120,70]];
 var NRED=[255,42,42];
@@ -1264,7 +1311,7 @@ function setUnits(u){
   if(CELL&&CELL.sum){renderTowers(CELL.T);cellMsg(cellSummary())}
   if(SV&&SV.ctx)svRender();
   if(RT)rtRender();flFill();if(map&&flG)flRender();if(TRK)trkShow();
-  render();trkUI();cpDraw();
+  render();trRender();ofFill();trkUI();cpDraw();
 }
 $("rop").oninput=function(){ms.op=+this.value;msave();for(var k in LAY)LAY[k].setOpacity(ms.op)};
 $("lines").onchange=function(){ms.lines=this.checked;msave();drawLines()};
@@ -1291,11 +1338,13 @@ function initMap(){
     sat:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:18,maxZoom:20,attribution:"Imagery &copy; Esri, Maxar, Earthstar Geographics"}),
     topo:L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{subdomains:"abc",maxNativeZoom:17,maxZoom:20,attribution:OSM+', SRTM | &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'}),
     street:L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxNativeZoom:19,maxZoom:20,attribution:OSM}),
+    usgs:L.tileLayer(USGS,{maxNativeZoom:16,maxZoom:20,attribution:"USGS The National Map"}),
     simple:L.layerGroup()
   };
+  ["sat","topo","street","usgs"].forEach(function(k){bases[k].on("tileerror",function(){ofTileErr(k)})});
   var Sw=L.Control.extend({options:{position:"topleft"},onAdd:function(){
     var d=L.DomUtil.create("div","leaflet-bar mctl");d.setAttribute("role","group");d.setAttribute("aria-label","Map type");
-    [["sat","Sat"],["topo","Topo"],["street","Street"],["simple","Simple"]].forEach(function(x){var b=L.DomUtil.create("button","",d);b.type="button";b.textContent=x[1];b.setAttribute("data-base",x[0]);b.onclick=function(){setBase(x[0])}});
+    [["sat","Sat"],["topo","Topo"],["street","Street"],["usgs","USGS"],["simple","Simple"]].forEach(function(x){var b=L.DomUtil.create("button","",d);b.type="button";b.textContent=x[1];b.setAttribute("data-base",x[0]);b.onclick=function(){setBase(x[0])}});
     L.DomEvent.disableClickPropagation(d);return d}});
   new Sw().addTo(map);
   var Lc=L.Control.extend({options:{position:"topright"},onAdd:function(){
@@ -3148,7 +3197,7 @@ function cpStart(user){
 }
 function cpAsk(on){$("cpgo").hidden=$("mcgo").hidden=!on}
 $("cpgo").onclick=$("mcgo").onclick=function(){cpStart(true)};
-function cpShow(on){cpBuild();if(on){wpRender();trkUI();cpFillTargets();if(!CP.on)cpStart(false);cpPos();cpDraw()}else if(!mcOn())cpStop()}
+function cpShow(on){cpBuild();if(on){wpRender();trRender();trkUI();cpFillTargets();if(!CP.on)cpStart(false);cpPos();cpDraw()}else if(!mcOn())cpStop()}
 function cpMsg(h){$("cpmsg").innerHTML=h;$("mcmsg").innerHTML=h}
 
 /* ---- Position-based values: declination, grid convergence, ground elevation ---- */
@@ -3192,7 +3241,7 @@ function cpFillTargets(){
   if(cur==="grid"&&c.tll)$("cpg").value=mgrs(c.tll[0],c.tll[1])[0];
 }
 function cpSetTgt(v){
-  if(TK.bt&&v!=="back"){TK.bt=false;trkSave();wlSync();trkMsg("Backtracking stopped because you picked another target. Tap Backtrack to pick the trail up again.")}
+  if(TK.bt&&v!=="back"){TK.bt=false;trkSave();wlSync();trkMsg("Backtracking stopped because you picked another target.")}
   cpState().tgt=v;msave();cpFillTargets();trkUI();wpLive(true);mcWps();cpDraw();
 }
 $("cptgt").onchange=function(){cpSetTgt(this.value)};
@@ -3210,19 +3259,30 @@ var MAXWP=100,wpOpen=0,wpRows=[],wpKey="";
 function wpState(){if(!ms.wp||typeof ms.wp!=="object"||!Array.isArray(ms.wp.list))ms.wp={list:[],nid:1};return ms.wp}
 function wpById(id){return wpState().list.filter(function(w){return w.id===id})[0]||null}
 function wpMsg(t){$("wpmsg").textContent=t}
-function wpAdd(ll,note){
+/* Adds one waypoint and warns as the limit gets close */
+function wpNew(n,ll,x){
+  var W=wpState();if(W.list.length>=MAXWP)return null;
+  var w={id:W.nid++,n:n,ll:[+ll[0].toFixed(6),+ll[1].toFixed(6)],t:Date.now()};
+  if(pos&&pos.altitude!=null&&x&&x.here)w.e=Math.round(pos.altitude);
+  if(TK.on)w.tr=TK.id;if(x&&x.auto)w.a=1;if(x&&x.end)w.end=1;
+  W.list.push(w);msave();
+  var c=W.list.length;
+  if(c===80||c===90||c===95)toast(c+" of "+MAXWP+" waypoints used. "+(MAXWP-c)+" left. Saving the trail or deleting waypoints frees up space.",null,null,true);
+  else if(c===MAXWP)toast("All "+MAXWP+" waypoints are used, so no more will be added."+(TK.on?" Your trail is still recording.":""),null,null,true);
+  return w;
+}
+function wpAdd(ll,note,here){
   var W=wpState(),n=$("wpn").value.trim();
   if(W.list.length>=MAXWP){wpMsg("You can have up to "+MAXWP+" waypoints. Delete one to add another.");return false}
   if(!n)for(var k=1;;k++){n="WP "+k;if(!W.list.some(function(w){return w.n===n}))break}
-  W.list.push({id:W.nid++,n:n,ll:[+ll[0].toFixed(6),+ll[1].toFixed(6)]});
-  msave();$("wpn").value="";
+  wpNew(n,ll,{here:here});$("wpn").value="";
   wpMsg("Saved "+n+" at "+mgrs(ll[0],ll[1])[0]+(note||"")+".");
   wpRender();cpFillTargets();cpDraw();return true;
 }
 $("wpmark").onclick=function(){
   if(!pos){wpMsg("No GPS fix yet. Wait for the grid to appear in the dial, then try again.");return}
   var age=Math.round((Date.now()-posT)/1000);
-  wpAdd([pos.latitude,pos.longitude],", GPS ±"+elTxt(pos.accuracy)+(age>30?". Check it: the last GPS fix was "+(age<120?age+" s":Math.round(age/60)+" min")+" ago":""));
+  wpAdd([pos.latitude,pos.longitude],", GPS ±"+elTxt(pos.accuracy)+(age>30?". Check it: the last GPS fix was "+(age<120?age+" s":Math.round(age/60)+" min")+" ago":""),true);
 };
 function wpFromBox(){var ll=parseCoord($("wpg").value);if(!ll){wpMsg(BADC);return}if(wpAdd(ll))$("wpg").value=""}
 $("wpadd").onclick=wpFromBox;
@@ -3237,7 +3297,7 @@ function twoTap(b,ask,fn){
 }
 function wpRender(){
   var W=wpState(),box=$("wplist");box.innerHTML="";wpRows=[];
-  $("wpcount").textContent=W.list.length?"· "+W.list.length:"";
+  $("wpcount").textContent=W.list.length?"· "+W.list.length+" of "+MAXWP:"";$("wpcount").className=W.list.length>=80?"cpwarn":"";
   if(!W.list.length)box.innerHTML='<div class="sub" style="padding:2px">No waypoints yet. Mark where you are, or type a grid.</div>';
   W.list.forEach(function(w){
     var open=wpOpen===w.id,row=document.createElement("div");row.className="strow wprow";
@@ -3281,94 +3341,133 @@ function wpLive(force){
   });
 }
 
-/* ---- Trail recording and backtracking ----
-   pts: [lat, lon] or [lat, lon, 1]; the 1 marks a gap (nothing was recorded between the point before and this one).
-   sp: least distance in metres between points. i: the next point to walk to when backtracking. */
-var TKK="raftrail",TKMAX=3000,TK={on:false,bt:false,done:false,walked:false,i:-1,sp:10,pts:[]};
-var tkLast=0,tkLen=0,tkWL=null,tkWLbusy=false,tkWLbad=false;
+/* ---- Trail: record, save, export and backtrack ----
+   pts: [lat, lon, gap, time in s, height in m]. gap is 1 when nothing was recorded between the point before and this one.
+   sp: least distance in metres between points. len: metres walked. nd: distance at which the next waypoint drops.
+   rt: the route being backtracked, in walking-out order. i: the next point of rt to walk to. */
+var TKK="raftrail",TKMAX=5000,TK={on:false,bt:false,done:false,id:0,i:-1,sp:10,len:0,nd:100,pts:[],rt:[]};
+var tkLast=0,tkWL=null,tkWLbusy=false,tkWLbad=false,tkHid=0;
+function lenOf(P,to){var d=0;for(var k=1;k<=to;k++)d+=gdist(P[k-1],P[k]);return d}
+function ndAfter(d){return d<100?100:d<250?250:(Math.floor(d/250)+1)*250}
 (function(){
   var t=null;try{t=JSON.parse(localStorage.getItem(TKK)||"null")}catch(e){}
-  if(t&&Array.isArray(t.pts))for(var k in TK)if(k in t)TK[k]=t[k];
-  if(!(TK.i<TK.pts.length))TK.i=TK.pts.length-1;
+  if(!t||!Array.isArray(t.pts))return;
+  for(var k in TK)if(k in t)TK[k]=t[k];
+  if(!("len" in t)){TK.len=lenOf(TK.pts,TK.pts.length-1);TK.nd=ndAfter(TK.len);TK.id=Date.now();TK.done=false;if(TK.bt)TK.rt=trkRoute(TK.pts)} // trail from an older version
+  if(!(TK.i<TK.rt.length))TK.i=TK.rt.length-1;
   if(TK.i<0)TK.bt=false;
 })();
-function trkSave(){try{localStorage.setItem(TKK,JSON.stringify(TK));return true}catch(e){trkMsg("This phone's storage for the app is full, so the trail may be lost if the app closes.");return false}}
+function trkSave(){try{localStorage.setItem(TKK,JSON.stringify(TK));return true}catch(e){trkMsg("This phone's storage for the app is full, so the trail may be lost if the app closes. Export it, or delete old saved trails.");return false}}
 function trkMsg(t){$("tkmsg").textContent=t}
-function trkSum(to){var d=0;for(var k=1;k<=to;k++)d+=gdist(TK.pts[k-1],TK.pts[k]);return d}
 function trkMe(){return[pos.latitude,pos.longitude]}
 
 /* Every GPS fix, on any tab */
 function trkFix(){
-  if(TK.on)trkAdd();else if(TK.bt)trkStep();
+  if(TK.on)trkAdd();
+  if(TK.bt)trkStep();
   if(!$("tab-compass").hidden)trkUI();
-  mcLive();
+  mcLive();pkDraw();
 }
 function trkAdd(){
   if(pos.accuracy>50)return;
-  var ll=[+pos.latitude.toFixed(6),+pos.longitude.toFixed(6)],n=TK.pts.length,now=Date.now(),quiet=!tkLast||now-tkLast>30000;
+  var now=Date.now(),n=TK.pts.length,quiet=!tkLast||now-tkLast>30000;
+  var p=[+pos.latitude.toFixed(6),+pos.longitude.toFixed(6),0,Math.round(now/1000)];
+  if(pos.altitude!=null)p.push(Math.round(pos.altitude*10)/10);
   tkLast=now;
   if(n){
-    var d=gdist(TK.pts[n-1],ll);
+    var d=gdist(TK.pts[n-1],p);
     if(d<Math.max(TK.sp,pos.accuracy*.75))return;
-    if(quiet&&d>50)ll.push(1);
-    tkLen+=d;
+    if(quiet&&d>50)p[2]=1;
+    TK.len+=d;
   }
-  TK.pts.push(ll);
+  TK.pts.push(p);
+  if(TK.len>=TK.nd){
+    // Not on the way back: the same spots already have waypoints
+    if(!TK.bt&&wpNew(mTxt(TK.len<250?100:Math.floor(TK.len/250)*250),p,{auto:true,here:true})){wpRender();cpFillTargets()}
+    TK.nd=ndAfter(TK.len);
+  }
   if(TK.pts.length>TKMAX){ // long trail: keep every other point and space new ones further apart
-    var out=[],gap=false,L=TK.pts.length;
-    TK.pts.forEach(function(p,k){
-      if(p[2])gap=true;
-      if(k%2===0||k===L-1){out.push(gap?[p[0],p[1],1]:[p[0],p[1]]);gap=false}
+    var out=[],gap=0,L=TK.pts.length;
+    TK.pts.forEach(function(q,k){
+      if(q[2])gap=1;
+      if(k%2===0||k===L-1){var r=q.slice();r[2]=gap;out.push(r);gap=0}
     });
-    TK.pts=out;TK.sp*=2;tkLen=trkSum(out.length-1);
+    TK.pts=out;TK.sp*=2;
   }
   trkSave();
 }
-/* Closest trail point. Among near ties take the latest, so a trail that crosses itself is followed in order. */
+/* Trail distances are always metric, like the 100 m and 250 m spacing */
+function mTxt(d){return d<1000?Math.round(d)+" m":trim0(d/1000)+" km"}
+
+/* The way back: works from the end to the start and, wherever the trail comes back to a spot it had already
+   been (within 10 m), takes the earlier visit, so out-and-back legs and loops aren't walked again. */
+function trkRoute(P){
+  var out=[],kx=Math.cos(P[0][0]*D2R)*111195,m=10/111195;
+  for(var k=P.length-1;k>=0;k--){
+    var a=P[k];
+    for(var j=0;j<k;j++){
+      var dy=P[j][0]-a[0];if(dy>m||dy<-m)continue;
+      var dx=(P[j][1]-a[1])*kx;if(dx>10||dx<-10)continue;
+      if(dx*dx+dy*dy*111195*111195<=100){k=j;break}
+    }
+    out.push([P[k][0],P[k][1],P[k][2]?1:0]);
+  }
+  return out.reverse();
+}
+/* Closest route point. Among near ties take the latest, so the route is followed in order. */
 function trkNear(me){
-  var D=TK.pts.map(function(p){return gdist(me,p)}),m=Math.min.apply(null,D),k=D.length-1;
+  var D=TK.rt.map(function(p){return gdist(me,p)}),m=Math.min.apply(null,D),k=D.length-1;
   while(D[k]>m+15)k--;
   return k;
 }
 /* Move the target on past points that have been reached or passed */
 function trkStep(){
   if(pos.accuracy>100)return;
-  var me=trkMe(),reach=Math.max(12,Math.min(25,pos.accuracy)),i0=TK.i;
+  var R=TK.rt,me=trkMe(),reach=Math.max(12,Math.min(25,pos.accuracy)),i0=TK.i;
   for(;;){
     var hit=-1,run=0;
     for(var j=TK.i;j>=0;j--){
-      if(gdist(me,TK.pts[j])<=reach)hit=j;
-      if(j===0||TK.pts[j][2])break;
-      run+=gdist(TK.pts[j],TK.pts[j-1]);if(run>60)break;
+      if(gdist(me,R[j])<=reach)hit=j;
+      if(j===0||R[j][2])break;
+      run+=gdist(R[j],R[j-1]);if(run>60)break;
     }
     if(hit>=0){TK.i=hit-1;if(TK.i<0)break;continue}
     if(TK.i<1)break;
     // Walking beside the trail: count a point as passed once level with the stretch after it
-    var a=TK.pts[TK.i],b=TK.pts[TK.i-1],kx=Math.cos(a[0]*D2R),bx=(b[1]-a[1])*kx,by=b[0]-a[0],mx=(me[1]-a[1])*kx,my=me[0]-a[0],q=bx*bx+by*by;
+    var a=R[TK.i],b=R[TK.i-1],kx=Math.cos(a[0]*D2R),bx=(b[1]-a[1])*kx,by=b[0]-a[0],mx=(me[1]-a[1])*kx,my=me[0]-a[0],q=bx*bx+by*by;
     var u=q?(mx*bx+my*by)/q:1,off=Math.hypot(mx-u*bx,my-u*by)*111195;
     if(u>0&&off<=25){TK.i--;continue}
     break;
   }
   if(TK.i<0){
-    TK.i=-1;TK.bt=false;TK.done=true;TK.walked=true;cpState().tgt="none";msave();
-    trkMsg("You're back at the start of the trail. The trail is kept until you clear it or start a new one.");
+    TK.i=-1;TK.bt=false;TK.done=true;TK.rt=[];cpState().tgt="none";msave();
+    trkMsg("You're back at the start of the trail."+(TK.on?" It's still recording. Tap Stop trail to finish.":""));
+    toast("You're back at the start of the trail.");
     trkSave();wlSync();cpFillTargets();
-    if(navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(e){}
-  }else if(TK.i!==i0){TK.walked=true;trkSave()}
+  }else if(TK.i!==i0)trkSave();
 }
 /* Aim up to 20 m past the next point, so GPS jitter close to a point doesn't swing the marker about */
 function trkAim(){
   if(!TK.bt||TK.i<0)return null;
-  var j=TK.i;
-  if(pos&&gdist(trkMe(),TK.pts[j])<=40)for(var run=0;j>0&&!TK.pts[j][2];j--){run+=gdist(TK.pts[j],TK.pts[j-1]);if(run>20)break}
-  return TK.pts[j].slice(0,2);
+  var R=TK.rt,j=TK.i;
+  if(pos&&gdist(trkMe(),R[j])<=40)for(var run=0;j>0&&!R[j][2];j--){run+=gdist(R[j],R[j-1]);if(run>20)break}
+  return R[j].slice(0,2);
 }
-function trkLeft(me){return gdist(me,TK.pts[TK.i])+trkSum(TK.i)}
+function trkLeft(me){return gdist(me,TK.rt[TK.i])+lenOf(TK.rt,TK.i)}
 function trkWarn(me){
-  var d=gdist(me,TK.pts[TK.i]),nx=TK.pts[TK.i+1];
+  var d=gdist(me,TK.rt[TK.i]),nx=TK.rt[TK.i+1];
   if(nx&&nx[2])return'<br><span class="cpwarn">No trail recorded on this stretch. The bearing is a straight line.</span>';
   return d>Math.max(50,TK.sp*2)?'<br><span class="cpwarn">'+distTxt(d)+' off the trail</span>':"";
 }
+function btStart(P){
+  if(!pos){trkMsg("No GPS fix yet. Wait for the grid to appear in the dial, then try again.");return false}
+  // Start from the trail point nearest to you (the earliest visit, which is the shorter way back)
+  var me=trkMe(),D=P.map(function(p){return gdist(me,p)}),m=Math.min.apply(null,D),k=0;while(D[k]>m+10)k++;
+  TK.rt=trkRoute(P.slice(0,k+1));TK.done=false;TK.bt=true;cpState().tgt="back";msave();trkMsg("");trkJoin();
+  $("cpdeg").scrollIntoView({block:"center",behavior:"smooth"});
+  trkSave();wlSync();cpFillTargets();trkUI();cpDraw();return true;
+}
+function trkJoin(){TK.i=trkNear(trkMe());trkStep()}
 
 /* Keep the screen on while recording or backtracking */
 function wlSync(){
@@ -3382,52 +3481,258 @@ function wlSync(){
     wlSync();trkUI();
   }).catch(function(){tkWLbusy=false;tkWLbad=true;trkUI()});
 }
-document.addEventListener("visibilitychange",wlSync);
+document.addEventListener("visibilitychange",function(){
+  wlSync();
+  if(document.hidden){tkHid=Date.now();return}
+  var s=tkHid?Math.round((Date.now()-tkHid)/1000):0;tkHid=0;
+  if(s>5&&navigator.geolocation)gpsWatch(); // the old GPS watch can stay asleep after the phone was locked
+  if(s>30&&TK.on)toast("Your trail was paused for "+(s<120?s+" s":Math.round(s/60)+" min")+" while the phone was locked or another app was open. Use Battery saver screen to keep recording.",null,null,true);
+});
+
+/* ---- Messages that show on any tab ---- */
+var toastT=0;
+function toast(t,btn,fn,stay){
+  $("toasttx").textContent=t;$("toastgo").hidden=!btn;if(btn){$("toastgo").textContent=btn;$("toastgo").onclick=function(){$("toast").hidden=true;fn()}}
+  $("toast").hidden=false;clearTimeout(toastT);if(!stay)toastT=setTimeout(function(){$("toast").hidden=true},12000);
+  if(navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(e){}
+}
+$("toastx").onclick=function(){$("toast").hidden=true};
+
+/* ---- Battery saver screen: black, compass sensor off, GPS on. ----
+   To leave: hold the circle for a second, then slide the same finger to a spot that appears somewhere else and let go there. */
+var PK={on:false,cp:false,t:0,tick:0};
+function pkOpen(){
+  PK.cp=CP.on;cpStop();PK.on=true;root.setAttribute("data-pkt","1");$("pkt").hidden=false;pkDraw();
+  clearInterval(PK.tick);PK.tick=setInterval(pkDraw,30000);wlSync();
+}
+function pkClose(){
+  PK.on=false;clearInterval(PK.tick);root.removeAttribute("data-pkt");$("pkt").hidden=true;
+  if(PK.cp)cpStart(true); // this runs from a touch, so iPhone allows it
+  cpPos();trkUI();cpDraw();
+}
+function pkDraw(){
+  if(!PK.on)return;
+  var d=new Date();$("pkt1").textContent=p2(d.getHours())+":"+p2(d.getMinutes());
+  var t=[];
+  if(TK.on)t.push("Recording · "+distTxt(TK.len));
+  if(TK.bt)t.push("Backtracking · "+distTxt(pos?trkLeft(trkMe()):lenOf(TK.rt,TK.i))+" left");
+  if(!pos||Date.now()-posT>60000)t.push("Waiting for GPS");
+  if(tkWLbad)t.push("Turn off auto-lock in your phone's settings");
+  $("pkt2").innerHTML=t.map(esc).join("<br>");
+  $("pkt").style.transform="translate("+(d.getMinutes()%9-4)*3+"px,"+(d.getMinutes()%7-3)*5+"px)"; // spares OLED screens
+}
+(function(){
+  var b=$("pkbtn"),g=$("pktg"),id=null,x0=0,y0=0,ok=false;
+  var off=function(){clearTimeout(PK.t);id=null;ok=false;b.classList.remove("hold","rdy");b.textContent="Hold to open";g.hidden=true;g.classList.remove("in")};
+  var over=function(e){var q=g.getBoundingClientRect();return Math.hypot(e.clientX-q.left-q.width/2,e.clientY-q.top-q.height/2)<=q.width/2};
+  b.addEventListener("pointerdown",function(e){
+    if(id!=null){off();return} // a second touch cancels
+    id=e.pointerId;x0=e.clientX;y0=e.clientY;try{b.setPointerCapture(id)}catch(x){}
+    b.classList.add("hold");
+    PK.t=setTimeout(function(){
+      ok=true;b.classList.add("rdy");b.textContent="Keep holding, and slide";
+      g.style.left=(20+Math.random()*60)+"%";g.style.top=(Math.random()<.5?16:86)+"%";g.hidden=false;
+      PK.t=setTimeout(off,6000);
+    },1000);
+  });
+  b.addEventListener("pointermove",function(e){
+    if(e.pointerId!==id)return;
+    if(ok)g.classList.toggle("in",over(e));else if(Math.hypot(e.clientX-x0,e.clientY-y0)>30)off();
+  });
+  b.addEventListener("pointerup",function(e){if(e.pointerId!==id)return;var go=ok&&over(e);off();if(go)pkClose()});
+  b.addEventListener("pointercancel",off);
+  b.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();pkClose()}});
+  $("pkt").addEventListener("contextmenu",function(e){e.preventDefault()});
+})();
+$("tkpkt").onclick=pkOpen;
 
 function trkUI(){
   mcLive();
-  var n=TK.pts.length,rec=$("tkrec"),bk=$("tkback");
-  $("tkstate").textContent=TK.bt?"Backtracking":TK.on?"Recording":"";
-  rec.hidden=TK.bt;rec.textContent=TK.on?"Stop recording":n&&!TK.done?"Resume trail":"Start trail";rec.setAttribute("aria-pressed",!TK.on&&!n);
-  bk.hidden=!TK.bt&&n<2;bk.textContent=TK.bt?"Stop backtracking":"Backtrack";bk.setAttribute("aria-pressed",!TK.bt);
-  $("tkjoin").hidden=!TK.bt;$("tkclr").hidden=!n||TK.on||TK.bt;
+  var n=TK.pts.length,rec=$("tkrec"),bk=$("tkback"),idle=n>1&&!TK.on;
+  $("tkstate").textContent=[TK.on?"Recording":"",TK.bt?"Backtracking":""].filter(Boolean).join(" · ");
+  rec.textContent=TK.on?"Stop trail":n?"Resume trail":"Start trail";rec.setAttribute("aria-pressed",!TK.on&&!n);
+  bk.hidden=!TK.bt&&n<2;bk.textContent=TK.bt?"Stop backtracking":"Backtrack";bk.setAttribute("aria-pressed",!TK.bt&&TK.on);
+  $("tkjoin").hidden=!TK.bt;$("tkpkt").hidden=!TK.on&&!TK.bt;
+  $("tknw").hidden=!idle;$("tkgpx").hidden=!idle;$("tkclr").hidden=!n||TK.on;
   var h="";
-  if(TK.bt)h="<b>"+distTxt(pos?trkLeft(trkMe()):trkSum(TK.i))+"</b> left to the start. Follow the marker on the dial.";
-  else if(n)h="Trail <b>"+distTxt(tkLen)+"</b> from "+esc(mgrs(TK.pts[0][0],TK.pts[0][1])[0]);
+  if(n)h="Trail <b>"+distTxt(TK.len)+"</b> from "+esc(mgrs(TK.pts[0][0],TK.pts[0][1])[0])+(TK.on?"<br>Next waypoint at "+mTxt(TK.nd):"");
   else if(TK.on)h="Waiting for a good GPS fix to start the trail.";
-  else h="Start a trail when you set off. Tap Backtrack to be guided back the way you came.";
+  else h="Start a trail to record where you go. You can save it, export it, or be guided back along it.";
+  if(TK.bt)h+="<br><b>"+distTxt(pos?trkLeft(trkMe()):lenOf(TK.rt,TK.i))+"</b> left to the start. Follow the marker on the dial.";
   if(TK.on&&pos&&pos.accuracy>50)h+='<br><span class="cpwarn">GPS is too rough to record (±'+elTxt(pos.accuracy)+').</span>';
   if((TK.on||TK.bt)&&tkWLbad)h+='<br><span class="cpwarn">Can\'t keep the screen on here. Turn off auto-lock in your phone\'s settings.</span>';
   $("tkinfo").innerHTML=h;
 }
+function trkName(){
+  var d=TK.pts[0]&&TK.pts[0][3]?new Date(TK.pts[0][3]*1000):new Date();
+  return"Trail "+d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+" "+p2(d.getHours())+p2(d.getMinutes());
+}
+function wpDrop(f){var W=wpState();W.list=W.list.filter(function(w){return!f(w)});msave();wpRender();cpFillTargets()}
 $("tkrec").onclick=function(){
-  if(TK.on){TK.on=false;trkMsg("Recording stopped.")}
-  else{
-    if(TK.done){ // the last trail has been walked back
-      TK.pts=[];TK.sp=10;trkMsg("New trail started.");
-    }else if(TK.walked){TK.pts=TK.pts.slice(0,TK.i+1);trkMsg("Recording. The part you already walked back was dropped from the trail.")}
-    else trkMsg("Recording your trail.");
-    TK.done=TK.walked=false;TK.i=TK.pts.length-1;tkLen=trkSum(TK.i);tkLast=0;TK.on=true;
+  TK.done=false;
+  if(TK.on){
+    var L=TK.pts[TK.pts.length-1],W=wpState().list.filter(function(w){return w.a&&w.tr===TK.id}).pop();
+    if(L&&TK.len>15&&!TK.bt&&(!W||gdist(W.ll,L)>15)&&wpNew("End "+mTxt(Math.round(TK.len/10)*10),L,{auto:true,end:true,here:true})){wpRender();cpFillTargets()}
+    TK.on=false;$("tkname").value=trkName();trkMsg("Trail stopped. Save it to keep it.");
+  }else{
+    if(!TK.pts.length){TK.id=Date.now();TK.sp=10;TK.len=0;TK.nd=100}
+    else wpDrop(function(w){return w.end&&w.tr===TK.id});
+    trkMsg("");tkLast=0;TK.on=true;
     if(pos&&Date.now()-posT<15000)trkAdd();
   }
   trkSave();wlSync();trkUI();cpDraw();
 };
-function trkJoin(){TK.i=trkNear(trkMe());trkStep()}
 $("tkback").onclick=function(){
   if(TK.bt){
-    TK.bt=false;cpState().tgt="none";msave();trkMsg("Backtracking stopped. Your trail is kept.");
-  }else{
-    if(!pos){trkMsg("No GPS fix yet. Wait for the grid to appear in the dial, then try again.");return}
-    TK.on=false;TK.done=false;TK.bt=true;cpState().tgt="back";msave();trkMsg("");trkJoin();
-    $("cpdeg").scrollIntoView({block:"center",behavior:"smooth"});
-  }
-  trkSave();wlSync();cpFillTargets();trkUI();cpDraw();
+    TK.bt=false;TK.rt=[];cpState().tgt="none";msave();trkMsg("Backtracking stopped. Your trail is kept.");
+    trkSave();wlSync();cpFillTargets();trkUI();cpDraw();
+  }else btStart(TK.pts);
 };
 $("tkjoin").onclick=function(){if(!pos)return;trkJoin();trkSave();trkUI();cpDraw();$("cpdeg").scrollIntoView({block:"center",behavior:"smooth"})};
-twoTap($("tkclr"),"Tap again to clear",function(){
-  TK.pts=[];TK.i=-1;TK.sp=10;TK.done=TK.walked=false;tkLen=0;trkSave();trkMsg("Trail cleared.");trkUI();cpDraw();
-});
-tkLen=trkSum(TK.pts.length-1);
+function trkReset(){
+  wpDrop(function(w){return w.a&&w.tr===TK.id});
+  TK.pts=[];TK.sp=10;TK.len=0;TK.nd=100;TK.done=false;TK.id=0;trkSave();trkUI();cpDraw();
+}
+twoTap($("tkclr"),"Tap again to discard",function(){trkReset();trkMsg("Trail discarded.")});
+
+/* ---- Saved trails: a short index, and each trail under its own key ---- */
+var TRS=[],trOpen=0;try{TRS=JSON.parse(localStorage.getItem("raftrails")||"[]")||[]}catch(e){}
+function trIdx(){try{localStorage.setItem("raftrails",JSON.stringify(TRS));return true}catch(e){return false}}
+function trLoad(id){try{return JSON.parse(localStorage.getItem("raftrail:"+id)||"null")}catch(e){return null}}
+function trWps(){return wpState().list.filter(function(w){return w.tr===TK.id}).map(function(w){return{n:w.n,ll:w.ll,t:w.t,e:w.e}})}
+$("tksave").onclick=function(){
+  if(TK.pts.length<2)return;
+  var id=TK.id,W=trWps(),n=$("tkname").value.trim()||trkName(),au=wpState().list.filter(function(w){return w.a&&w.tr===id}).length;
+  var m={id:id,n:n,t:TK.pts[0][3]||0,len:Math.round(TK.len),wp:W.length};
+  try{localStorage.setItem("raftrail:"+id,JSON.stringify({pts:TK.pts,wps:W}))}catch(e){trkMsg("There isn't enough storage left to save this trail. Export it as GPX, or delete an old saved trail and try again.");return}
+  TRS=TRS.filter(function(x){return x.id!==id});TRS.unshift(m);
+  if(!trIdx()){TRS.shift();localStorage.removeItem("raftrail:"+id);trkMsg("There isn't enough storage left to save this trail. Export it as GPX instead.");return}
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+  trkReset();trOpen=id;trRender();
+  trkMsg("Saved "+n+"."+(au?" Its "+au+" automatic waypoints moved into the saved trail, which frees up space in the list.":""));
+};
+function xe(t){return String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+/* Plain GPX 1.1 with no extensions, which mapping apps read most reliably. A gap starts a new segment. */
+function gpxOf(n,P,W){
+  var iso=function(s){return new Date(s*1000).toISOString().slice(0,19)+"Z"},o=['<?xml version="1.0" encoding="UTF-8"?>','<gpx version="1.1" creator="RAF TIME" xmlns="http://www.topografix.com/GPX/1/1">'];
+  W.forEach(function(w){o.push('<wpt lat="'+w.ll[0]+'" lon="'+w.ll[1]+'">'+(w.e!=null?"<ele>"+w.e+"</ele>":"")+(w.t?"<time>"+iso(Math.round(w.t/1000))+"</time>":"")+"<name>"+xe(w.n)+"</name></wpt>")});
+  o.push("<trk><name>"+xe(n)+"</name><trkseg>");
+  P.forEach(function(p,k){if(p[2]&&k)o.push("</trkseg><trkseg>");o.push('<trkpt lat="'+p[0]+'" lon="'+p[1]+'">'+(p[4]!=null?"<ele>"+p[4]+"</ele>":"")+(p[3]?"<time>"+iso(p[3])+"</time>":"")+"</trkpt>")});
+  o.push("</trkseg></trk></gpx>");return o.join("\n");
+}
+function gpxOut(n,P,W,say){
+  var fn=(n.replace(/[^\w .-]+/g," ").replace(/\s+/g," ").trim()||"trail")+".gpx",f=null;
+  var blob=new Blob([gpxOf(n,P,W)],{type:"application/gpx+xml"});
+  var down=function(){
+    var a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(u)},60000);say("Downloaded "+fn+". In CalTopo, use Import and pick that file.");
+  };
+  try{f=new File([blob],fn,{type:"application/gpx+xml"})}catch(e){}
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:n}).then(function(){say("Shared "+fn+".")}).catch(function(e){if(e&&e.name!=="AbortError")down()});
+  else down();
+}
+$("tkgpx").onclick=function(){gpxOut($("tkname").value.trim()||trkName(),TK.pts,trWps(),trkMsg)};
+function trMsg(t){$("trmsg").textContent=t}
+function trRender(){
+  var box=$("trlist");box.innerHTML="";$("trcount").textContent=TRS.length?"· "+TRS.length:"";
+  if(!TRS.length)box.innerHTML='<div class="sub" style="padding:2px">No saved trails yet. Stop a trail, then tap Save trail.</div>';
+  TRS.forEach(function(m){
+    var open=trOpen===m.id,row=document.createElement("div");row.className="strow";row.tabIndex=0;row.setAttribute("role","button");row.setAttribute("aria-expanded",open);
+    row.innerHTML='<div class="stt"><div class="nm">'+esc(m.n)+'</div><div class="sm2 num">'+distTxt(m.len)+" · "+m.wp+" waypoint"+(m.wp===1?"":"s")+'</div></div><span class="caret">'+(open?"&#9652;":"&#9662;")+"</span>";
+    var tog=function(){trOpen=open?0:m.id;trRender()};
+    row.onclick=tog;row.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();tog()}};
+    box.appendChild(row);if(!open)return;
+    var ed=document.createElement("div");ed.className="stedit";
+    var l1=document.createElement("div");l1.className="inl";
+    var inp=document.createElement("input");inp.type="text";inp.className="txt";inp.maxLength=40;inp.value=m.n;inp.setAttribute("aria-label","Rename "+m.n);
+    var ren=function(){var v=inp.value.trim();if(v){m.n=v;trIdx();trRender();trMsg("Renamed to "+v+".")}};
+    inp.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();ren()}};
+    var bar=document.createElement("div");bar.className="bar";bar.style.marginTop="10px";
+    var mk=function(t,fn,par){var b=document.createElement("button");b.type="button";b.className="btn sm";b.textContent=t;b.onclick=fn;(par||bar).appendChild(b);return b};
+    var use=function(fn){return function(){var D=trLoad(m.id);if(D)fn(D);else trMsg("Couldn't read that trail.")}};
+    l1.appendChild(inp);mk("Rename",ren,l1);
+    mk("Export GPX",use(function(D){gpxOut(m.n,D.pts,D.wps,trMsg)})).setAttribute("aria-pressed","true");
+    mk(MC.show===m.id?"Hide on map":"Show on map",use(function(D){
+      if(MC.show===m.id){MC.show=0;mcSaved(true);trRender();return}
+      MC.show=m.id;MC.follow=false;trRender();showTab("map");mcSaved(true);
+      if(map)setTimeout(function(){$("map").scrollIntoView({block:"center"});map.invalidateSize();map.fitBounds(L.latLngBounds(D.pts.map(function(p){return[p[0],p[1]]})),{padding:[30,30],maxZoom:17})},60);
+    }));
+    mk("Backtrack",use(function(D){if(btStart(D.pts))trMsg("");else trMsg("No GPS fix yet, so backtracking can't start.")}));
+    twoTap(mk("Delete"),"Tap again",function(){
+      localStorage.removeItem("raftrail:"+m.id);TRS=TRS.filter(function(x){return x!==m});trIdx();if(MC.show===m.id){MC.show=0;mcSaved(true)}trRender();trMsg("Deleted "+m.n+".");
+    });
+    ed.appendChild(l1);ed.appendChild(bar);box.appendChild(ed);
+  });
+}
+
+/* ---- Offline map: USGS topo (public domain, no use restrictions) and terrain tiles, saved by area ---- */
+var OFC="raf-offline-v1",OF={run:0,errT:{}};
+function ofRad(){return imp()?[[1.609344,"1 mile"],[4.828,"3 miles"],[9.656,"6 miles"]]:[[2,"2 km"],[5,"5 km"],[10,"10 km"]]}
+function ofMsg(h){$("ofmsg").innerHTML=h}
+function ofFill(){
+  var s=$("ofr"),k=s.selectedIndex<0?1:s.selectedIndex;
+  s.innerHTML=ofRad().map(function(r,i){var n=ofTiles([pos?pos.latitude:35,0],r[0]).length;return'<option value="'+i+'">'+r[1]+" (about "+Math.max(1,Math.round(n*.025))+" MB)</option>"}).join("");
+  s.selectedIndex=k;
+  var A=ms.off||[];$("ofdel").hidden=!A.length;
+  if(!OF.run)ofMsg(A.length?"Saved: "+A.map(function(a){return rTxt(a.r)+" around <b>"+esc(mgrs(a.ll[0],a.ll[1])[0])+"</b>"}).join("; ")+". Choose <b>USGS</b> on the map to use it.":"No areas saved yet.");
+}
+function ofTiles(ll,km){
+  var b=bbox(ll,km*1000),u=[];
+  for(var z=8;z<=16;z++){var r=tRange(b,z);for(var x=r.x0;x<=r.x1;x++)for(var y=r.y0;y<=r.y1;y++){
+    u.push(USGS.replace("{z}",z).replace("{y}",y).replace("{x}",x));
+    if(z===12)u.push("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/"+x+"/"+y+".png");
+  }}
+  return u;
+}
+function inUS(l){return[[24,50,-125,-66],[51,72,-180,-129],[18,23,-161,-154],[17,19,-68,-64]].some(function(b){return l[0]>b[0]&&l[0]<b[1]&&l[1]>b[2]&&l[1]<b[3]})}
+function ofGo(ll){
+  if(OF.run)return;
+  if(!window.caches||!navigator.serviceWorker){ofMsg("This browser can't save maps. Open RAF TIME from its web address in Safari or Chrome.");return}
+  if(!inUS(ll)){ofMsg("The USGS map only covers the United States.");return}
+  var km=ofRad()[$("ofr").selectedIndex][0],U=ofTiles(ll,km),id=OF.run=Date.now(),done=0,bad=0,full=false,k=0;
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+  $("ofstop").hidden=false;$("ofpw").hidden=false;$("ofgps").disabled=$("ofctr").disabled=true;
+  caches.open(OFC).then(function(c){
+    var one=function(){
+      if(OF.run!==id||full||k>=U.length)return Promise.resolve();
+      var u=U[k++];
+      return c.match(u).then(function(h){
+        if(h)return;
+        return fetch(u,{credentials:"omit"}).catch(function(e){if(!navigator.onLine)throw e;return fetch(u,{mode:"no-cors",credentials:"omit"})}).then(function(r){
+          if(r.status===404){return}
+          if(!r.ok&&r.type!=="opaque")throw 0;
+          return c.put(u,r).catch(function(){full=true;throw 0});
+        });
+      }).catch(function(){bad++}).then(function(){
+        done++;$("ofpb").style.width=Math.round(done/U.length*100)+"%";
+        if(done%10===0&&OF.run===id)ofMsg("Saving map… "+done+" of "+U.length+". Keep the app open.");
+        return one();
+      });
+    };
+    return Promise.all([one(),one(),one(),one(),one(),one()]);
+  }).catch(function(){bad=U.length}).then(function(){
+    var stop=OF.run!==id;OF.run=0;$("ofstop").hidden=true;$("ofpw").hidden=true;$("ofpb").style.width="0";$("ofgps").disabled=$("ofctr").disabled=false;
+    if(full){ofMsg("This phone ran out of space for the app. Delete saved maps or pick a smaller distance.");$("ofdel").hidden=false;return}
+    if(stop){ofMsg("Stopped. The part already saved is kept. Save the same area again to finish it.");$("ofdel").hidden=false;return}
+    if(bad>U.length*.02){ofMsg("Couldn't save "+bad+" of "+U.length+" map squares. Check your signal and tap Save again; it carries on from where it got to.");$("ofdel").hidden=false;return}
+    var A=ms.off=(ms.off||[]).filter(function(a){return!(gdist(a.ll,ll)<200&&a.r<=km+.01)});
+    A.push({ll:[+ll[0].toFixed(5),+ll[1].toFixed(5)],r:km});msave();if(map)setBase("usgs");ofFill();toast("Offline map saved.");
+  });
+}
+$("ofgps").onclick=function(){if(pos)ofGo(trkMe());else ofMsg("No GPS fix yet.")};
+$("ofctr").onclick=function(){if(map){var c=map.getCenter().wrap();ofGo([c.lat,c.lng])}};
+$("ofstop").onclick=function(){OF.run=0};
+twoTap($("ofdel"),"Tap again to delete",function(){if(window.caches)caches.delete(OFC);ms.off=null;msave();ofFill()});
+/* Tiles failing with no signal: say so once in a while, and offer the saved map */
+function ofTileErr(k){
+  if(navigator.onLine||ms.base!==k||document.hidden||Date.now()-(OF.errT[k]||0)<300000)return;
+  // Squares past the edge of a saved area always fail: only speak up when the middle of the map isn't covered
+  var c=map.getCenter().wrap();if(k==="usgs"&&(ms.off||[]).some(function(a){return gdist(a.ll,[c.lat,c.lng])<a.r*1000}))return;
+  OF.errT[k]=Date.now();
+  if(k==="usgs")toast("No signal, and this part of the map isn't saved on the phone.","Simple map",function(){setBase("simple")});
+  else if((ms.off||[]).length)toast("No signal. This map needs a connection.","Use saved map",function(){setBase("usgs")});
+  else toast("No signal, and no offline map is saved. GPS, compass and trails still work.","Simple map",function(){setBase("simple")});
+}
 
 /* Heading in the chosen north reference, or null */
 function cpHead(){
@@ -3448,7 +3753,7 @@ function cpAccTxt(){return CP.got&&CP.on&&CP.acc!=null?(CP.acc<0?"Calibrate: mov
 /* ---- Compass on the Map tab ----
    The map stays north-up, so the dial does too: it sits on your position and the pointer turns with the phone.
    Rings are turned from true north by the declination or grid convergence to match the chosen north. */
-var MC={m:null,svg:null,card:null,tg:null,lub:null,line:null,trail:null,pin:null,wps:[],follow:false,ask:null};
+var MC={sv:null,show:0,m:null,svg:null,card:null,tg:null,lub:null,line:null,trail:null,pin:null,wps:[],follow:false,ask:null};
 function mcOn(){return!!(ms.mc&&ms.tab==="map"&&map)}
 function mcSet(on){
   if(on===!!ms.mc)return;
@@ -3466,12 +3771,13 @@ function mcSync(){
   $("mcbar").hidden=!ms.mc||ms.tab!=="map";
   if(!map)return;
   if(btn){btn.setAttribute("aria-pressed",!!ms.mc);btn.parentNode.hidden=ms.tab!=="map"}
-  if(!on){
-    [MC.m,MC.line,MC.trail,MC.pin].concat(MC.wps).forEach(function(x){if(x)map.removeLayer(x)});
-    MC.m=MC.line=MC.trail=MC.pin=null;MC.wps=[];return;
-  }
+  var rm=function(k){if(MC[k]){map.removeLayer(MC[k]);MC[k]=null}};
+  if(!on){rm("m");rm("line");rm("pin")}
+  if(ms.tab!=="map"){rm("trail");rm("sv");MC.wps.forEach(function(x){map.removeLayer(x)});MC.wps=[];return}
+  mcSaved();mcWps();mcLive();
+  if(!on)return;
   if(!CP.on)cpStart(false);
-  cpFillTargets();mcWps();cpPos();mcLive();mcDraw();
+  cpFillTargets();cpPos();mcLive();mcDraw();
 }
 function mcSize(){
   if(!MC.svg||!map)return;
@@ -3494,18 +3800,29 @@ function mcMake(ll){
 }
 /* Waypoint pins */
 function mcWps(){
-  if(!mcOn())return;
+  if(!map||ms.tab!=="map")return;
   MC.wps.forEach(function(m){map.removeLayer(m)});
   MC.wps=wpState().list.map(function(w){
-    return L.marker(w.ll,{title:"Go to "+w.n,zIndexOffset:500,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin wppin'+(cpState().tgt==="wp:"+w.id?" sel":"")+'">'+esc(w.n)+"</div>"})}).addTo(map).on("click",function(){mcPick("wp:"+w.id)});
+    return L.marker(w.ll,{title:"Go to "+w.n,zIndexOffset:500,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin wppin'+(w.a?" auto":"")+(cpState().tgt==="wp:"+w.id?" sel":"")+'">'+esc(w.n)+"</div>"})}).addTo(map).on("click",function(){if(!ms.mc)mcSet(true);mcPick("wp:"+w.id)});
   });
 }
+/* A saved trail opened with Show on map */
+function mcSaved(redo){
+  if(!map)return;
+  if(MC.sv&&(redo||!MC.show)){map.removeLayer(MC.sv);MC.sv=null}
+  if(!MC.show||MC.sv||ms.tab!=="map")return;
+  var D=trLoad(MC.show);if(!D)return;
+  MC.sv=L.layerGroup([L.polyline(segsOf(D.pts),{className:"mcsaved",weight:4,opacity:.9,interactive:false})].concat(D.wps.map(function(w){
+    return L.marker(w.ll,{interactive:false,keyboard:false,icon:L.divIcon({className:"stic",iconSize:[0,0],iconAnchor:[0,0],html:'<div class="stpin wppin auto">'+esc(w.n)+"</div>"})})}))).addTo(map);
+}
+function segsOf(P){var S=[],c=null;P.forEach(function(p){if(!c||p[2]){c=[];S.push(c)}c.push([p[0],p[1]])});return S}
 /* Trail, target pin and the line to it: on each GPS fix or change of target */
 function mcLive(){
-  if(!mcOn())return;
-  var P=TK.pts.map(function(p){return[p[0],p[1]]}),T=cpTarget(),t=cpState().tgt;
-  if(P.length>1){if(MC.trail)MC.trail.setLatLngs(P);else MC.trail=L.polyline(P,{className:"mctrail",weight:4,opacity:.85,interactive:false}).addTo(map)}
+  if(!map||ms.tab!=="map")return;
+  var P=segsOf(TK.pts).concat(TK.bt?segsOf(TK.rt):[]),T=cpTarget(),t=cpState().tgt;
+  if(TK.pts.length>1||TK.bt){if(MC.trail)MC.trail.setLatLngs(P);else MC.trail=L.polyline(P,{className:"mctrail",weight:4,opacity:.85,interactive:false}).addTo(map)}
   else if(MC.trail){map.removeLayer(MC.trail);MC.trail=null}
+  if(!mcOn())return;
   var ln=T&&pos?[trkMe(),T.ll]:null;
   if(ln){if(MC.line)MC.line.setLatLngs(ln);else MC.line=L.polyline(ln,{className:"mcline",weight:3,dashArray:"8 7",interactive:false}).addTo(map)}
   else if(MC.line){map.removeLayer(MC.line);MC.line=null}
@@ -3627,7 +3944,7 @@ loadState();fillForm();fillCell();svFill();rtFill();flFill();
 apply();render();
 renderList();fillEditor();renderLinks();covHint();
 showTab(["map","survey","flights","compass"].indexOf(ms.tab)>=0?ms.tab:"time");
-wlSync();
+wlSync();ofFill();if(TK.pts.length&&!TK.on)$("tkname").value=trkName();
 })();
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
   var waitingSW=null,reloading=false,hadCtl=!!navigator.serviceWorker.controller;

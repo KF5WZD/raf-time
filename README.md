@@ -22,7 +22,14 @@ The dial shows mils (6400) on the outer ring and degrees on the inner ring, with
 
 **Waypoints:** mark your GPS position or type a grid to save a named waypoint (up to 100). Each row shows live distance and bearing; tap **Go to** to put it on the dial, or tap the name to rename or delete it.
 
-**Backtrack:** tap **Start trail** when you set off and the app drops a point about every 10 m. Tap **Backtrack** and the dial marker leads you back along the trail, point by point, to where it started. Waypoints and the trail are stored on the phone and work with no signal. A web app can't use GPS in the background, so the trail only records while RAF TIME is open on screen (the screen is kept on for this); stretches with nothing recorded are flagged when you backtrack over them.
+**Trail:** tap **Start trail** on the Compass tab to record where you go (a point about every 10 m, with time and height). Waypoints drop by themselves at 100 m, 250 m, then every 250 m, plus one where you stop. You're warned at 80, 90, 95 and 100 of the 100 waypoints. **Save trail** keeps the trail on the phone and moves its automatic waypoints into it. **Export GPX** shares or downloads a plain GPX 1.1 file for CalTopo and other apps. Heights are the phone's GPS heights.
+
+**Backtrack:** works while recording or from a saved trail. The dial marker leads you back to the start, skipping loops and legs already walked twice. Stretches with nothing recorded are flagged.
+
+**Battery saver screen:** phones stop GPS for web apps when they are locked or another app is open. This turns the screen black and switches the compass sensor off while the trail keeps recording. To leave, hold the circle for a second, then slide the same finger to the spot that appears and let go there.
+
+## Offline map
+On the Map tab, **Offline map** saves the USGS topo map (public domain, United States only) and terrain heights around you or the map centre. Choose **USGS** on the map to use it. OpenStreetMap's rules forbid offline copies, and the OpenTopoMap and Esri terms aren't clearly open to it, so those maps are not saved. Saved maps are kept when the app updates.
 
 ## Routing
 Road and path routes from the FOSSGIS OSRM servers (routing.openstreetmap.de), with router.project-osrm.org as a backup for driving. Straight line gives bearing, distance, climb and Naismith walking time.
